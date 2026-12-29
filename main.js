@@ -1,5 +1,6 @@
 (() => {
 const $ = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 /* ---------- 화면 전환: #about, #portfolio, #작업이름, #play ---------- */
 const views = { about: $("view-about"), portfolio: $("view-portfolio"), play: $("view-play") };
@@ -19,13 +20,65 @@ function route(first) {
   document.querySelectorAll("[data-view]").forEach((a) => {
     if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
+  document.body.dataset.view = project ? "project" : name;
+  const next = project?.querySelector(".next"); $("foot").style.cssText = next ? next.style.cssText : name === "about" ? "" : "--bg:#ECEEF1;--fg:#15171C"; // 맨 아래도 위 띠와 이어지게
   document.title = project ? `${project.querySelector("h1").textContent}, 최준혁` : titles[name];
   document.querySelectorAll(".clip video").forEach((v) => { if (!project || !project.contains(v)) v.pause(); });
   if (id === "archive") { $("all").open = true; $("all").scrollIntoView(); }
   else if (!first || page) scrollTo(0, 0);
   if (!first && page !== id) (project ?? $("content")).focus({ preventScroll: true });
   page = id;
+  requestAnimationFrame(ground);
 }
+
+// 누른 띠와 제목이 그대로 다음 화면이 된다
+let from = null;
+document.addEventListener("click", (e) => { const a = e.target.closest('.bands a[href^="#"], .next a, .scene a[href^="#"]'); from = a && a.closest("li, .next, .scene"); });
+if (matchMedia("(hover: hover) and (min-width: 900px)").matches) document.querySelectorAll(".bands").forEach((u) => { // 아무것도 고르지 않았을 때는 마지막에 고른 것이 넓다
+  const pick = (li) => { if (li) [...u.children].forEach((x) => x.classList.toggle("on", x === li)); };
+  pick(u.children[0]); u.addEventListener("pointerover", (e) => pick(e.target.closest("li"))); u.addEventListener("focusin", (e) => pick(e.target.closest("li")));
+});
+function move(change) {
+  const old = from; from = null;
+  if (!document.startViewTransition || calm.matches || document.hidden) return change();
+  const name = (el, v) => { if (!el) return; const t = el.querySelector("b, h1, h2"); if (!el.matches(".scene")) el.style.viewTransitionName = v && "ground"; if (t) t.style.viewTransitionName = v && "name"; };
+  if (old?.matches(".bands li")) old.parentElement.querySelectorAll("li").forEach((x) => x.classList.toggle("on", x === old));
+  name(old, true);
+  const t = document.startViewTransition(() => { name(old, ""); if (matchMedia("(hover: none), (max-width: 899px)").matches) old?.classList.remove("on"); change(); if (old) name(projects.find((p) => !p.hidden), true); });
+  t.ready.catch(() => {}); // 연달아 누르면 앞의 전환은 건너뛴다
+  t.finished.catch(() => {}).finally(() => projects.forEach((p) => name(p, "")));
+}
+
+/* ---------- 바탕색: 다음 작업이 올라올수록 그 색으로 이어진다 ---------- */
+const lab = (hex) => { // OKLab. 노랑에서 남색으로 갈 때 가운데가 탁해지지 않는다
+  const [r, g, b] = [1, 3, 5].map((k) => { const v = parseInt(hex.slice(k, k + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+  return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+};
+const grounds = [...document.querySelectorAll("[data-ground]")].map((el) => { const c = getComputedStyle(el), bg = c.getPropertyValue("--bg").trim(), fg = c.getPropertyValue("--fg").trim(); return { el, bg, fg, a: lab(bg) }; });
+const plain = { bg: "#ECEEF1", fg: "#15171C" }, meta = document.querySelector('meta[name="theme-color"]');
+let shownBg = "", shownFg = "";
+function paint(bg, fg) {
+  if (bg !== shownBg) document.documentElement.style.setProperty("--bg", shownBg = bg);
+  if (fg !== shownFg) { document.documentElement.style.setProperty("--fg", shownFg = fg); }
+}
+function ground() {
+  const list = grounds.filter((g) => g.el.offsetParent);
+  if (current !== "about") {
+    const g = list[0] ?? plain, read = g.el?.querySelector(".read"), r = read?.getBoundingClientRect(); // 본문을 읽을 때는 머리말도 본문 바탕을 따른다
+    if (r && r.top < 50 && r.bottom > 50) { const c = getComputedStyle(read); paint(c.backgroundColor, c.color); } else paint(g.bg, g.fg);
+    meta.content = g.bg; return;
+  }
+  const H = innerHeight; let i = 0, k = 0;
+  list.forEach((g, n) => { if (!n) return; const y = g.el.getBoundingClientRect().top / H, q = Math.min(1, Math.max(0, (.86 - y) / .46)); if (q > 0) { i = n - 1; k = q; } });
+  const a = list[i], b = list[i + 1] ?? a, e = k * k * (3 - 2 * k), c = a.a.map((v, n) => v + (b.a[n] - v) * e);
+  paint(e <= 0 ? a.bg : e >= 1 ? b.bg : `oklab(${c.map((v) => v.toFixed(4)).join(" ")})`, (e < .5 ? a : b).fg);
+  list.forEach((g, n) => { const w = n === i ? 1 - e : n === i + 1 ? e : 0, o = Math.min(1, Math.max(0, (w - .45) * 3)).toFixed(2); if (g.o !== o) g.el.style.setProperty("--ink", g.o = o); });
+  meta.content = (e < .5 ? a : b).bg;
+}
+let asked = false;
+const ask = () => { if (!asked) { asked = true; requestAnimationFrame(() => { asked = false; ground(); }); } };
+addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
 
 // 뒤로 갔을 때는 읽던 자리로, 새로 들어갔을 때는 맨 위로
 const seenAt = new Map(); let here = history.state?.k ?? 0, newest = here;
@@ -34,8 +87,7 @@ addEventListener("hashchange", () => {
   const back = history.state?.k;
   if (back === undefined) { here = ++newest; history.replaceState({ k: here }, ""); } else { here = back; newest = Math.max(newest, back); }
   const y = back === undefined ? 0 : seenAt.get(back);
-  route(false);
-  if (y) scrollTo(0, y);
+  move(() => { route(false); if (y) scrollTo(0, y); ground(); });
 });
 addEventListener("load", () => { history.scrollRestoration = "manual"; }); addEventListener("pagehide", () => { history.scrollRestoration = "auto"; }); // 새로 고침은 브라우저에게 맡긴다
 addEventListener("scroll", () => { seenAt.set(here, scrollY); document.body.classList.toggle("scrolled", scrollY > 4); }, { passive: true });
@@ -117,254 +169,14 @@ $("copy").addEventListener("click", async () => {
 
 route(true);
 
-/* ---------- 이름 벽돌깨기 ---------- */
-if (!window.NAME_ROM || typeof Chip8 === "undefined") { // 파일을 못 받아도 나머지 화면은 볼 수 있게
-  document.documentElement.classList.remove("gl", "gl-wait");
-  $("smash").hidden = true; $("screen").hidden = true; document.querySelector(".deck").hidden = true;
-  return;
+/* ---------- 첫 화면의 PhoneMote: 정지 그림을 먼저 보여 주고, 준비되면 진짜 게임으로 바꾼다 ---------- */
+const party = $("party");
+function start() {
+  if (calm.matches || navigator.connection?.saveData || !window.WebGL2RenderingContext || !HTMLScriptElement.supports?.("importmap")) return;
+  import("./party/party.js").then(({ mount }) => mount(party, { base: "party/", background: null })).then((demo) => {
+    party.classList.add("live"); $("how").textContent = matchMedia("(hover: none)").matches ? "판 위를 눌러 보세요" : "판 위로 마우스를 움직여 보세요";
+    calm.addEventListener?.("change", () => { if (calm.matches) { demo.destroy(); party.classList.remove("live"); } });
+  }).catch(() => {}); // 실패하면 정지 그림이 남는다
 }
-const play = window.play = {
-  gl: false,
-  dead: false, // 3D 무대를 포기했는지. 늦게 도착한 stage.js 는 이 값을 보고 그만둔다
-  get vm() { return vm; },
-  get view() { return current; },
-  get page() { return page; },
-  get paused() { return paused; },
-  get playing() { return !idle; },
-  flat() { play.gl = false; play.dead = true; play.stop?.(); document.documentElement.classList.remove("gl", "gl-wait", "gl-on", "past", "lifted"); $("stage").hidden = true; fit(); },
-};
-const rom = Uint8Array.from(atob(window.NAME_ROM), (c) => c.charCodeAt(0));
-const PER_FRAME = 300; // 한 프레임(1/60초)에 실행할 명령 수
-const PAD = 2, BLOCKS = 7, DEMO = 8; // ROM이 쓰는 레지스터 번호
-const cv = $("lcd"), g = cv.getContext("2d");
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
-let shown = -1;
-let vm, spent = 0, paused = false, idle = true, aim = null, won = false, visible = true;
-const held = { 4: new Set(), 6: new Set() };
-const down = new Set(); // 지금 정말 눌려 있는 것 (held 는 뗀 뒤에도 잠깐 남는다)
-let holding = 0, way = 0; // 한 번 누른 채로 같은 쪽으로 몇 프레임째 가고 있는지
-const glow = new Float32Array(64 * 32);
-
-const STOPPED = "멈췄습니다.";
-const STEPPING = "멈췄습니다. 명령을 하나씩 실행해 보세요.";
-const say = (t) => { if ($("status").textContent !== t) $("status").textContent = t; };
-const touch = matchMedia("(hover: none)").matches;
-const PLAYING = "직접 조종하고 있습니다.";
-const HOW = touch ? "버튼을 누르거나 화면을 끌면 직접 할 수 있습니다." : "← → 키를 누르거나 화면을 끌면 직접 할 수 있습니다.";
-
-function boot() {
-  vm = new Chip8(rom);
-  spent = 0; glow.fill(0);
-  aim = null; won = false;
-  say(paused ? STOPPED : idle ? "" : HOW);
-  if (idle || paused) { frame(); frame(); draw(true); hud(); }
-  if (paused) debug();
-  $("pause").textContent = paused || idle ? "계속하기" : "멈추기";
-}
-
-function frame() {
-  const p = vm.v[PAD];
-  vm.keys[4] = held[4].size > 0 || (aim !== null && p > aim + 1);
-  vm.keys[6] = held[6].size > 0 || (aim !== null && p + 1 < aim);
-  // 톡 누르면 조금씩, 계속 누르거나 마우스·손가락이 멀리 있으면 두 배로 움직인다
-  const to = Math.sign(held[6].size) - Math.sign(held[4].size);
-  holding = to && to === way && down.size ? holding + 1 : 0; way = to;
-  vm.keys[5] = holding > 9 || (aim !== null && Math.abs(p - aim) > 3);
-  vm.tick();
-  for (let k = 0; k < PER_FRAME; k++) vm.step();
-}
-
-function draw(still) {
-  if (play.gl) return;
-  const s = cv.width / 64, gap = Math.max(1, Math.round(s / 14));
-  g.fillStyle = "#e2e1e6";
-  g.fillRect(0, 0, cv.width, cv.height);
-  for (let k = 0; k < 2048; k++) {
-    glow[k] = vm.px[k] ? 1 : still ? 0 : glow[k] * 0.62; // 옛 브라운관처럼 잔상을 남긴다
-    if (glow[k] < 0.06) { glow[k] = 0; continue; }
-    const x = k & 63, y = k >> 6;
-    g.globalAlpha = glow[k];
-    g.fillStyle = y > 27 ? "#161314" : "#e0245e";
-    g.fillRect(x * s, y * s, s - gap, s - gap);
-  }
-  g.globalAlpha = 1;
-}
-
-function hud() {
-  const n = vm.v[BLOCKS];
-  if (n !== shown) { shown = n; $("left-count").textContent = n; }
-  if (n === 0 && !won) { won = true; if (!vm.v[DEMO]) say("성공했습니다. 안녕하세요!"); aim = null; }
-  else if (won && n > 0) { won = false; say(HOW); }
-  else if (!won && !vm.v[DEMO] && n > 0 && !paused) say(PLAYING);
-}
-
-const FRAME = 1000 / 60;
-let last = 0, owed = 0;
-function loop(t) {
-  requestAnimationFrame(loop);
-  const dt = Math.min(t - last, 100);
-  last = t;
-  const live = !paused && !idle && visible && current === "about" && !document.hidden && !(play.gl && play.board === false);
-  voice(live); if (!live) { beep(false); return; }
-  owed += dt;
-  let ran = false;
-  while (owed >= FRAME - 1) { frame(); owed = Math.max(0, owed - FRAME); ran = true; }
-  if (ran) { draw(false); hud(); beep(vm.st > 0); }
-}
-
-// 격자가 고르게 보이도록 CHIP-8 픽셀 하나가 항상 화면 픽셀의 정수배가 되게 맞춘다
-function fit() {
-  const dpr = devicePixelRatio || 1;
-  cv.style.width = "";
-  const s = Math.max(2, Math.floor(cv.clientWidth * dpr / 64));
-  if (play.gl || !cv.clientWidth) return;
-  cv.style.width = s * 64 / dpr + "px";
-  if (cv.width !== s * 64) { cv.width = s * 64; cv.height = s * 32; }
-  draw(true);
-}
-
-/* 조작 */
-function wake() { if (idle) { idle = false; $("pause").textContent = "멈추기"; say(HOW); } document.documentElement.classList.add("playing"); }
-$("smash").addEventListener("click", () => { if (paused) setPaused(false); wake(); $("pause").focus({ preventScroll: true }); });
-const releasing = new Map();
-function hold(key, who, on) {
-  if (paused) on = false;
-  const id = key + who;
-  clearTimeout(releasing.get(id));
-  if (on) { wake(); aim = null; held[key].add(who); if (!down.has(id)) { down.add(id); holding = 0; } }
-  else down.delete(id), releasing.set(id, setTimeout(() => held[key].delete(who), 60)); // 톡 누른 것도 게임이 한 번은 읽게
-}
-const keyOf = { ArrowLeft: 4, a: 4, A: 4, ArrowRight: 6, d: 6, D: 6 };
-addEventListener("keydown", (e) => {
-  const k = keyOf[e.key];
-  if (!k || idle || e.ctrlKey || e.metaKey || e.altKey || current !== "about" || !visible || paused) return;
-  hold(k, e.code, true);
-});
-addEventListener("keyup", (e) => { const k = keyOf[e.key]; if (k) hold(k, e.code, false); });
-addEventListener("blur", () => { held[4].clear(); held[6].clear(); down.clear(); });
-for (const [id, k] of [["left", 4], ["right", 6]]) {
-  const b = $(id);
-  b.addEventListener("pointerdown", (e) => { b.setPointerCapture(e.pointerId); hold(k, id + e.pointerId, true); });
-  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, (e) => hold(k, id + e.pointerId, false));
-  b.addEventListener("contextmenu", (e) => e.preventDefault());
-  b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); hold(k, id, true); } });
-  b.addEventListener("keyup", () => hold(k, id, false));
-  b.addEventListener("blur", () => hold(k, id, false));
-  // 스크린리더처럼 click 만 보내는 입력
-  b.addEventListener("click", (e) => { if (e.detail === 0 && !held[k].size) { hold(k, id, true); setTimeout(() => hold(k, id, false), 60); } });
-}
-const pad = $("screen"); // 3D 무대가 켜지면 캔버스 대신 이 빈칸이 손가락을 받는다
-const steer = (e) => {
-  const r = cv.getBoundingClientRect();
-  const x = play.gl && play.toChip ? play.toChip(e) : (e.clientX - r.left) / r.width * 64;
-  aim = Math.max(0, Math.min(56, Math.round(x - 4)));
-};
-// 마우스는 한 번 누르면 계속 따라가고, 손가락은 옆으로 끄는 동안만 따라간다 (세로는 페이지 스크롤)
-let touchAt = null;
-pad.addEventListener("pointerdown", (e) => {
-  if (paused) return;
-  if (e.pointerType === "mouse") { wake(); steer(e); }
-  else if (!touchAt) { touchAt = { id: e.pointerId, x: e.clientX, y: e.clientY }; aim = null; } // 먼저 닿은 손가락만 따라간다
-});
-pad.addEventListener("pointermove", (e) => {
-  if (e.pointerType === "mouse") { if (aim !== null) steer(e); return; }
-  if (touchAt?.id !== e.pointerId || paused) return;
-  const dx = Math.abs(e.clientX - touchAt.x), dy = Math.abs(e.clientY - touchAt.y);
-  if (aim === null && (dx < 6 || dx < dy)) return;
-  if (aim === null) { wake(); pad.setPointerCapture(e.pointerId); }
-  steer(e);
-});
-for (const ev of ["pointerup", "pointercancel"]) pad.addEventListener(ev, (e) => {
-  if (touchAt?.id !== e.pointerId) return;
-  if (ev === "pointerup" && idle) wake(); // 톡 누르면 시작
-  touchAt = null;
-  setTimeout(() => { if (!touchAt) aim = null; }, 60); // 빠르게 튕긴 것도 한 번은 읽게
-});
-$("reset").addEventListener("click", () => { boot(); wake(); });
-$("quit").addEventListener("click", () => { // 이름을 다시 세우고 첫 화면으로
-  setPaused(false); showPanel(false); idle = true; boot(); document.documentElement.classList.remove("playing"); $("smash").focus({ preventScroll: true });
-});
-
-/* 소리: 켜 두어도 게임이 멈춰 있거나 보이지 않으면 장치를 쉬게 한다 */
-let audio, gain, wantSound = false, sounding = false;
-$("sound").addEventListener("click", () => {
-  if (!audio) {
-    try {
-      audio = new AudioContext();
-      gain = audio.createGain(); gain.gain.value = 0; gain.connect(audio.destination);
-      const o = audio.createOscillator(); o.type = "square"; o.frequency.value = 440; o.connect(gain); o.start(); sounding = true;
-    } catch { audio = null; say("이 브라우저에서는 소리를 낼 수 없습니다."); return; }
-  }
-  wantSound = !wantSound;
-  if (wantSound) audio.resume().catch(() => {});
-  $("sound").classList.toggle("on", wantSound);
-  $("sound").textContent = wantSound ? "소리 끄기" : "소리 켜기";
-});
-function voice(live) {
-  const on = live && wantSound; if (!audio || on === sounding) return;
-  sounding = on;
-  if (on) audio.resume().catch(() => {});
-  else { gain.gain.cancelScheduledValues(audio.currentTime); gain.gain.value = 0; beeping = false; audio.suspend(); }
-}
-document.addEventListener("visibilitychange", () => { if (document.hidden) voice(false); });
-addEventListener("pagehide", () => beep(false));
-let beeping = false;
-function beep(on) { if (gain && (on = on && wantSound) !== beeping) { beeping = on; gain.gain.setTargetAtTime(on ? 0.04 : 0, audio.currentTime, 0.004); } }
-
-/* 명령어 보기: 게임을 멈추고 한 명령씩 */
-const hex = (n, w) => n.toString(16).toUpperCase().padStart(w, "0");
-function debug() {
-  $("ops").innerHTML = Array.from({ length: 7 }, (_, k) => {
-    const at = vm.pc + k * 2, op = vm.opAt(at);
-    return `<li><span>0x${hex(at, 3)}</span><span>${hex(op, 4)}</span><span>${Chip8.explain(op)}</span></li>`;
-  }).join("");
-  $("regs").innerHTML = [["막대", vm.v[2]], ["공 가로", vm.v[3]], ["공 세로", vm.v[4]], ["남은 블록", vm.v[7]]]
-    .map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join("");
-}
-$("inspect").addEventListener("click", () => {
-  const open = $("debug").hidden;
-  showPanel(open);
-  if (!open) say(STOPPED);
-  if (open) { setPaused(true); say(STEPPING); $("debug").scrollIntoView({ block: "end", behavior: calm.matches ? "auto" : "smooth" }); }
-});
-function showPanel(open) {
-  $("debug").hidden = !open;
-  $("inspect").setAttribute("aria-expanded", open);
-  $("inspect").textContent = open ? "명령어 닫기" : "명령어 보기";
-}
-function setPaused(on) {
-  paused = on;
-  $("pause").textContent = on || idle ? "계속하기" : "멈추기";
-  if (on) { held[4].clear(); held[6].clear(); down.clear(); vm.keys.fill(false); aim = null; say(STOPPED); debug(); }
-  else { showPanel(false); say(vm.v[DEMO] ? HOW : PLAYING); }
-}
-$("pause").addEventListener("click", () => {
-  if (idle) { idle = false; setPaused(false); } else setPaused(!paused);
-});
-calm.addEventListener?.("change", () => { if (!calm.matches) return; play.flat(); if (!idle) setPaused(true); });
-
-// spent: 이번 프레임에 실행한 명령 수. 타이머는 실제 실행과 똑같이 프레임마다 한 번 준다
-function steps(n) {
-  if (!paused) { idle = false; setPaused(true); }
-  for (let k = 0; k < n; k++) { if (spent === 0) vm.tick(); vm.step(); spent = (spent + 1) % PER_FRAME; }
-  draw(true); hud(); debug();
-}
-$("step").addEventListener("click", () => steps(1));
-$("stepf").addEventListener("click", () => steps(PER_FRAME - spent));
-
-new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; }).observe($("hero"));
-boot();
-new ResizeObserver(() => requestAnimationFrame(fit)).observe(cv.parentElement);
-addEventListener("resize", fit);
-requestAnimationFrame((t) => { last = t; loop(t); });
-
-/* 3D 무대: 준비되지 않거나 실패하면 평평한 화면으로 돌아간다 */
-if (document.documentElement.classList.contains("gl")) {
-  const start = () => {
-    setTimeout(() => { if (!play.gl) document.documentElement.classList.remove("gl"); }, 2500); // 늦어지면 평평한 화면을 먼저 보여 준다
-    const late = setTimeout(() => { if (!play.gl) play.flat(); }, 20000);
-    import("./stage.js").then(() => clearTimeout(late), () => play.flat());
-  };
-  if (document.hidden) document.addEventListener("visibilitychange", start, { once: true }); else start(); // 뒤에 열린 탭은 볼 때 시작한다
-}
+if (current === "about") (window.requestIdleCallback ?? setTimeout)(start); else addEventListener("hashchange", function on() { if (current === "about") { removeEventListener("hashchange", on); start(); } });
 })();
