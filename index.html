@@ -298,7 +298,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGL2Rend
   <article id="turbo" class="project" data-img="img/kart-wall.webp" style="--c:#bfe0fb">
     <div class="head"><div><p class="crumb"><a href="#portfolio">작업 목록</a></p>
     <h1>Turbo Circuit</h1>
-    <p class="lead">트랙 네 개와 아이템 아홉 가지가 있는 3D 카트 레이싱입니다. AI 카트와 겨루거나, 화면을 나눠 넷까지 함께 달립니다.</p>
+    <p class="lead">트랙 네 개와 아이템 아홉 가지가 있는 3D 카트 레이싱입니다. AI 카트와 겨루거나, 화면을 나눠 네 명까지 함께 달립니다.</p>
     <p class="links"><a class="btn" href="https://choijunhuk.github.io/arcade-kart-racer/">해보기</a><a href="https://github.com/choijunhuk/arcade-kart-racer">코드 보기</a></p></div></div>
     <div class="shots"><img src="img/kart.webp" width="800" height="450" alt="카트 여러 대가 직선 도로에서 자리를 다투는 Turbo Circuit 레이스 화면" loading="lazy"></div>
     <div class="about-it">
@@ -310,9 +310,13 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGL2Rend
       <h2>제작기</h2>
       <div>
         <h3>고스트가 기록을 못 따라왔습니다</h3>
-        <p>키 입력만 저장하니 부스트 발판의 효과가 빠졌습니다. 카트의 물리 상태와 움직이는 장애물 위치까지 저장하게 바꿨고, 1,143틱짜리 랩을 1틱 차이로 재현합니다.</p>
+        <p>고스트는 예전 주행을 그대로 다시 달리는 카트입니다. 키 입력만 저장하니 부스트 발판의 효과가 빠졌습니다. 카트의 속도와 방향, 움직이는 장애물 위치까지 저장하게 바꿨고, 정지 상태에서 출발한 시험에서는 한 바퀴를 60분의 1초 차이로 재현했습니다.</p>
         <h3>기울어진 길에서 벽에 수천 번 부딪혔습니다</h3>
-        <p>도로 조각 사이의 작은 단차가 원인이었습니다. 새 트랙은 끊김 없는 노면 하나로 만들었습니다.</p>
+        <p>도로 조각이 맞닿는 곳의 높이 차이와 드러난 끝면이 원인이었습니다. 새 트랙은 끊김 없는 노면 하나로 만들었습니다.</p>
+        <h3>AI가 아이템을 한 번도 쓰지 않았습니다</h3>
+        <p>AI는 1초에 30번 판단하고 물리 계산은 60번 합니다. 같은 입력을 두 번 처리하지 않으려고 입력마다 번호를 보는데, AI의 번호는 늘 0이었습니다. 그래서 첫 판단 뒤로는 아이템을 쓰라는 입력이 전부 버려졌습니다. 번호를 제대로 붙이자 아이템을 쓰기 시작했습니다.</p>
+        <h3>16초 달리는 동안 소리를 30GB나 복사했습니다</h3>
+        <p>브라우저판에서 일시정지 값을 매 프레임 다시 쓰니, 그때마다 소리 데이터가 메모리에서 새로 복사됐습니다. 값이 바뀔 때만 쓰게 하니 약 30GB가 0.14GB로 줄었습니다.</p>
       </div>
     </section>
     <p class="next"><a href="#packet" style="--c:#c3d6c6"><span>다음 작업</span><b>심야접속</b></a></p>
@@ -332,7 +336,11 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGL2Rend
       <h2>제작기</h2>
       <div>
         <h3>고치지 않았는데 해결로 처리됐습니다</h3>
-        <p>파일이 오염된 채로 권한만 되돌려도 사건이 끝났습니다. 겉으로 보이는 상태가 아니라 파일의 실제 내용을 확인하게 고쳤습니다.</p>
+        <p>파일 내용이 잘못된 채로 접근 권한만 되돌려도 사건이 끝났습니다. 권한과 함께 파일의 실제 내용까지 확인하게 고쳤습니다.</p>
+        <h3>로그인 제한을 피할 수 있었습니다</h3>
+        <p>로그인 제한을 켜면 비밀번호를 여러 번 틀렸을 때 계정이 잠시 잠깁니다. 그런데 게임 속 로그인 주소로 직접 요청하면 잠긴 동안에도 들어갈 수 있었습니다. 두 길이 같은 제한을 쓰게 하고, 잠긴 동안에는 맞는 비밀번호도 막히는지 시험합니다.</p>
+        <h3>저장 칸을 만들다가 다시 저장하는 버튼을 없앴습니다</h3>
+        <p>직접 저장하는 칸 다섯 개를 만들면서 예전 버튼을 바꿨더니, 자동 저장이 실패했을 때 다시 시도할 방법이 사라졌습니다. 자동 저장용 버튼을 따로 되살리고, 저장이 실패하는 상황까지 화면에서 시험했습니다.</p>
       </div>
     </section>
     <p class="next"><a href="#barmate" style="--c:#430d19" class="dark"><span>다음 작업</span><b>BarMate</b></a></p>
@@ -376,7 +384,11 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGL2Rend
       <h2>제작기</h2>
       <div>
         <h3>같은 폴더를 두 번 훑고 있었습니다</h3>
-        <p>프로젝트 1,024개로 속도를 재다가 찾았습니다. 처음 읽은 목록을 다시 쓰게 해서 두 번째 검색을 없앴습니다.</p>
+        <p>프로젝트 1,024개로 속도를 재며 살펴보니 같은 폴더를 두 번 읽었습니다. 처음 읽은 파일 목록을 다시 써서 두 번째를 없앴습니다.</p>
+        <h3>두 사람의 수정이 충돌하면 묻습니다</h3>
+        <p>공유 파일에서 서로 다른 부분의 수정은 합칩니다. 내용이 충돌하면 파일에 반영하지 않고 어느 쪽을 쓸지 묻습니다. 고르는 사이에 상대가 또 고치면, 내가 고친 내용을 남겨 둔 채 다시 확인하게 합니다.</p>
+        <h3>Git이 없어도 편집은 되어야 합니다</h3>
+        <p>Git이 깔리지 않은 컴퓨터에서도 파일을 열고 저장할 수 있게 했습니다. 시험에서는 프로그램을 찾는 경로를 빈 폴더로 바꾸고, 한글이 든 파일을 저장한 뒤 다시 열어 봅니다.</p>
       </div>
     </section>
     <p class="next"><a href="#phonemote" style="--c:#ffd8ad"><span>다음 작업</span><b>PhoneMote</b></a></p>
