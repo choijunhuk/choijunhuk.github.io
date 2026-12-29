@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>최준혁</title>
+<meta name="claude:search" content="개인 소개 사이트이자 포트폴리오. 첫 화면에서 이름 글자를 부수는 CHIP-8 벽돌깨기를 직접 할 수 있고, 게임·네트워크 시뮬레이터·에뮬레이터 같은 프로젝트와 연락처를 볼 수 있다. 흰 바탕의 단정한 디자인.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Rust로 에뮬레이터를, TypeScript로 게임을 만드는 최준혁의 소개와 포트폴리오.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="최준혁">
+<meta property="og:description" content="Rust로 에뮬레이터를, TypeScript로 게임을 만듭니다. 첫 화면에서 제 이름을 부숴 보세요.">
+<meta property="og:image" content="https://choijunhuk.github.io/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23161314' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23ffffff' d='M1 1h2v2H1zM4 1h3v1H4zM1 4h1v1H1z'/%3E%3Cpath fill='%23e0245e' d='M2 6h4v1H2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+<noscript><style>[hidden]{display:block!important}#all{display:none!important}</style></noscript>
+</head>
+<body>
+<a class="skip" href="#content">본문으로 건너뛰기</a>
+<header class="top">
+  <a class="me" href="#about">최준혁</a>
+  <nav aria-label="페이지">
+    <a href="#about" data-view="about">소개</a>
+    <a href="#portfolio" data-view="portfolio">작업</a>
+    <a href="#play" data-view="play">게임</a>
+  </nav>
+</header>
+
+<div id="content" tabindex="-1">
+
+<main id="view-about">
+  <section class="hero" id="hero" aria-label="이름 벽돌깨기">
+    <div class="screen"><canvas id="lcd" width="1024" height="512" role="img" aria-label="최준혁이라는 글자를 공으로 부수는 벽돌깨기 게임. 좌우 화살표 키로 조종합니다."></canvas></div>
+    <div class="deck">
+      <div class="pads">
+        <button id="left" type="button" aria-label="왼쪽으로 이동"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M5 1h1v6H5V6H4V5H3V3h1V2h1z"/></svg></button>
+        <button id="right" type="button" aria-label="오른쪽으로 이동"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 1h1v1h1v1h1v2H4v1H3v1H2z"/></svg></button>
+      </div>
+      <p id="status" role="status">← → 키를 누르거나 화면을 끌면 직접 할 수 있습니다.</p>
+      <p class="count">남은 블록 <b id="left-count">108</b></p>
+      <div class="tools">
+        <button id="pause" type="button">멈추기</button>
+        <button id="reset" type="button">처음부터</button>
+        <button id="sound" type="button">소리 켜기</button>
+        <button id="inspect" type="button" aria-expanded="false" aria-controls="debug">명령어 보기</button>
+      </div>
+    </div>
+    <div id="debug" class="debug" hidden>
+      <ol id="ops" aria-label="지금 실행할 명령과 다음 명령"></ol>
+      <div>
+        <dl id="regs"></dl>
+        <div class="tools">
+          <button id="step" type="button">명령 하나 실행</button>
+          <button id="stepf" type="button">한 프레임 실행</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">1970년대 가상 컴퓨터 CHIP-8에서 돌아가는 680바이트짜리 프로그램입니다. 제 에뮬레이터 <a href="#chip8">chip8-rs</a>에서도 똑같이 돌아가고, 거의 다 부수면 인사가 나옵니다.</p>
+  </section>
+  <section class="hello">
+    <h1><span class="sr">최준혁, </span>게임과 도구를 만듭니다</h1>
+    <div><p>광운대학교 컴퓨터정보공학부 1학년이고, 컴퓨터 학술동아리 COM's의 회장입니다.</p>
+    <p class="links"><a class="btn" href="#portfolio">작업 보기</a><a href="#play">게임 하기</a></p></div>
+  </section>
+
+  <section class="picks">
+    <h2 class="sr">대표 작업</h2>
+    <ul class="rows">
+      <li><a href="#phonemote"><span class="plate trio" style="--c:#ffd8ad"><img src="img/phonemote-kart.webp" alt="" loading="lazy"><img src="img/phonemote-party.webp" alt="" loading="lazy"><img src="img/phonemote-brawl.webp" alt="" loading="lazy"></span><span class="say"><b>PhoneMote</b><span>폰을 휘두르고 기울여 PC 화면 속 게임을 합니다. 앱을 깔지 않고 QR만 찍으면 최대 10명이 함께 합니다.</span></span></a></li>
+      <li><a href="#coms"><span class="plate bleed" style="--c:#1b1547"><img src="img/coms.webp" alt="" loading="lazy"></span><span class="say"><b>COM's 사이트</b><span>신입 지원부터 공지, 해커톤 채점까지 동아리가 매일 쓰는 사이트입니다. 부원이 쓴 코드를 안전하게 실행하는 부분을 맡았습니다.</span></span></a></li>
+      <li><a href="#last-login"><span class="plate cover" style="--c:#121115"><img src="img/lastlogin.webp" alt="" loading="lazy"></span><span class="say"><b>마지막 로그인</b><span>고인의 메일과 사진, 휴대폰 백업을 조사하는 추리 게임입니다. 알아낸 것을 누구에게 건네느냐에 따라 결말이 달라집니다.</span></span></a></li>
+    </ul>
+    <p class="more"><a href="#portfolio">작업 10개 모두 보기</a></p>
+  </section>
+
+  <section class="arcade">
+    <h2>바로 할 수 있는 게임</h2>
+    <ul class="strip">
+      <li><a href="https://choijunhuk.github.io/one-beat/"><span class="pic"><img src="img/beat.webp" alt="" loading="lazy"></span><b>한 박자</b></a></li>
+      <li><a href="https://choijunhuk.github.io/lighthouse-keeper/"><span class="pic"><img src="img/lighthouse.webp" alt="" loading="lazy"></span><b>등대지기</b></a></li>
+      <li><a href="https://choijunhuk.github.io/all-liars/"><span class="pic"><img src="img/liars.webp" alt="" loading="lazy"></span><b>모두 거짓말</b></a></li>
+    </ul>
+  </section>
+
+  <section class="bio">
+    <h2>소개</h2>
+    <dl>
+      <div><dt>학교와 동아리</dt><dd>2026년에 입학했고, 2학기부터 1969년에 생긴 중앙 동아리 <a href="https://coms.kw.ac.kr">COM's</a>의 회장을 맡고 있습니다. 해커톤을 열고, 알고리즘 스터디를 진행하고, 동아리 사이트를 부원들과 함께 만듭니다.</dd></div>
+      <div><dt>만드는 방식</dt><dd>아이디어와 방향, 고칠 곳은 제가 정하고 구현은 AI 코딩 에이전트에게 맡깁니다. 나온 것을 보며 수정을 거듭하고, 엉뚱한 쪽으로 빠지면 멈춰 세웁니다.</dd></div>
+      <div><dt>좋아하는 것</dt><dd>생각하게 만드는 게임을 좋아합니다. 슬레이 더 스파이어, 하데스, Hacknet을 시간 가는 줄 모르고 했습니다.</dd></div>
+    </dl>
+  </section>
+</main>
+
+<main id="view-portfolio" hidden>
+  <section id="work-list">
+    <h1>작업</h1>
+    <p class="how">아이디어와 방향, 수정은 제가 맡고, 구현은 AI 코딩 에이전트가 했습니다.</p>
+    <ul class="works">
+      <li class="full"><a href="#phonemote"><span class="plate trio" style="--c:#ffd8ad"><img src="img/phonemote-kart.webp" alt="" loading="lazy"><img src="img/phonemote-party.webp" alt="" loading="lazy"><img src="img/phonemote-brawl.webp" alt="" loading="lazy"></span><b>PhoneMote</b><span>폰을 휘둘러 하는 파티 게임</span></a></li>
+      <li class="half"><a href="#coms"><span class="plate bleed" style="--c:#1b1547"><img src="img/coms.webp" alt="" loading="lazy"></span><b>COM's 사이트</b><span>동아리가 매일 쓰는 사이트와 코드 실행기</span></a></li>
+      <li class="half"><a href="#last-login"><span class="plate cover" style="--c:#121115"><img src="img/lastlogin.webp" alt="" loading="lazy"></span><b>마지막 로그인</b><span>남겨진 기록을 조사하는 추리 게임</span></a></li>
+      <li class="third"><a href="#netlab"><span class="plate bleed" style="--c:#cfe0f6"><img src="img/netlab-step.webp" alt="" loading="lazy"></span><b>NetLab</b><span>패킷을 한 단계씩 따라가는 네트워크 실습실</span></a></li>
+      <li class="third"><a href="#chip8"><span class="plate whole" style="--c:#dcf58c"><img src="img/invaders.webp" alt="" loading="lazy"></span><b>chip8-rs</b><span>Rust로 만든 CHIP-8 에뮬레이터</span></a></li>
+      <li class="third"><a href="#ai-review"><span class="plate dots" style="--c:#fbdce6"><span class="mini" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span><b>AI 코드 리뷰는 믿을 수 있을까?</b><span>AI 코드 리뷰를 열 번씩 반복해 본 실험</span></a></li>
+      <li class="half"><a href="#turbo"><span class="plate cover" style="--c:#bfe0fb"><img src="img/kart.webp" alt="" loading="lazy"></span><b>Turbo Circuit</b><span>3D 카트 레이싱</span></a></li>
+      <li class="half"><a href="#packet"><span class="plate bleed" style="--c:#c3d6c6"><img src="img/packet.webp" alt="" loading="lazy"></span><b>심야접속</b><span>가상 OS에서 하는 해킹 게임</span></a></li>
+      <li class="half"><a href="#barmate"><span class="plate cover" style="--c:#430d19"><img src="img/barmate.webp" alt="" loading="lazy"></span><b>BarMate</b><span>가진 술로 오늘의 한 잔을 고르는 앱</span></a></li>
+      <li class="half"><a href="#kitweft"><span class="plate bleed" style="--c:#bfe6dc"><img src="img/kitweft.webp" alt="" loading="lazy"></span><b>Kitweft</b><span>개발 도구를 한 창에 모은 데스크톱 앱</span></a></li>
+    </ul>
+    <details id="all">
+      <summary>2026년에 만든 저장소 모두 보기</summary>
+      <p>저장소를 처음 만든 달 기준입니다. 포크와 몇몇 개인 실험은 뺐습니다.</p>
+      <div class="filter" role="group" aria-label="종류 고르기"></div>
+      <ol id="months"></ol>
+    </details>
+  </section>
+  <article id="phonemote" class="project" style="--c:#ffd8ad">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>PhoneMote</h1>
+    <p class="lead">안드로이드 폰이 모션 컨트롤러가 되는 파티 게임입니다. PC 화면의 QR을 찍으면 앱을 깔지 않고 폰이 붙고, 최대 10명이 함께 합니다.</p>
+    <p class="links"><a class="btn" href="https://choijunhuk.github.io/phonemote/">해보기</a><a href="https://github.com/choijunhuk/phonemote">코드 보기</a></p>
+    <div class="shots">
+      <div class="clip"><video src="video/phonemote.mp4" width="800" height="450" poster="img/phonemote-party.webp" muted loop playsinline preload="none" aria-label="PhoneMote 플레이 영상. 폭탄 돌리기, 카트 경주, 격투, 무궁화 꽃이 피었습니다, 볼링이 차례로 나온다."></video><button type="button" data-name="PhoneMote" hidden>영상 재생</button></div>
+      <img src="img/phonemote-kart.webp" width="960" height="540" alt="네 명이 화면을 나눠 달리는 Desk Kart" loading="lazy">
+      <img src="img/phonemote-brawl.webp" width="960" height="540" alt="책상 위 폰에서 넷이 싸우는 Desk Brawl" loading="lazy">
+    </div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>TypeScript, WebRTC, three.js, Phaser</dd></div></dl>
+      <div><p>크롬이 주는 회전 속도의 축 순서가 표준 문서와 달라서, 실제 폰의 움직임을 재서 맞췄습니다. 접속은 단계별로 시간을 재 보니 느린 중계 서버까지 다 열리기를 기다리고 있었습니다. 하나만 열리면 바로 연결하게 바꿨습니다.</p>
+      <dl class="fact">
+        <div><dt>접속 시간, 고치기 전</dt><dd><i style="--w:100%"></i>3.2~3.4초</dd></div>
+        <div><dt>고친 뒤</dt><dd><i class="hot" style="--w:38%"></i>0.7~1.3초</dd></div>
+      </dl></div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>센서 축이 문서와 달랐습니다</h3>
+        <p>폰을 앞으로 숙이면 좌우 기울기로 잡히고, 포인터는 위아래로 움직이지 않았습니다. 크롬이 주는 회전 속도를 실제 회전과 비교해 보니 축 순서가 표준과 달랐습니다. 재서 나온 순서대로 다시 연결했습니다.</p>
+        <h3>시험은 통과했는데 커서가 늦었습니다</h3>
+        <p>시험용 데이터는 1초에 60번 고르게 들어왔지만, 실제 폰의 간격은 중앙값이 51~55ms였습니다. 한 번에 움직일 수 있는 시간을 50ms까지로 막아 둔 탓에, 39번 중 39번이 제한에 걸려 커서가 손보다 덜 움직였습니다. 그 뒤로는 실제 폰에서 녹화한 기록으로도 시험합니다.</p>
+        <h3>휘두르지 않아도 스윙이 나갔습니다</h3>
+        <p>회전 속도 하나만 보니 폰을 내려놓거나 기울이는 동작까지 12건이 스윙으로 잡혔습니다. 직전 움직임과 가속도를 함께 보게 바꿔서 잘못 잡힌 9건을 모두 없앴습니다. 나머지 3건은 실제로 빠르게 튕긴 동작이었습니다.</p>
+        <h3>캐릭터마다 이기는 비율이 달랐습니다</h3>
+        <p>실력이 같은 컴퓨터끼리 네 명씩 3,000판 넘게 싸움을 붙여 승률을 쟀습니다. 넷이 싸우니 25%가 공평한 값입니다. 숫자를 보며 능력치를 고쳤습니다.</p>
+        <dl class="range">
+        <div><dt>승률 범위, 고치기 전</dt><dd><span><i style="--a:2.3;--b:41.5"></i><u></u></span>2.3~41.5%</dd></div>
+        <div><dt>고친 뒤</dt><dd><span><i style="--a:21;--b:29"></i><u></u></span>21~29%</dd></div>
+      </dl>
+      <p class="note">가운데 선이 공평한 값인 25%입니다. 막대가 짧고 선에 가까울수록 캐릭터 차이가 작습니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#coms" style="--c:#1b1547" class="dark"><span>다음 작업</span><b>COM's 사이트</b></a></p>
+  </article>
+  <article id="coms" class="project" style="--c:#1b1547">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>COM's 사이트</h1>
+    <p class="lead">동아리가 실제로 매일 쓰는 사이트입니다. 신입 부원 지원, 공지, 팀 프로젝트, 해커톤 제출과 채점을 여기서 합니다.</p>
+    <p class="links"><a class="btn" href="https://coms.kw.ac.kr">사이트 열기</a><a href="https://github.com/kw-coms/coms-website">코드 보기</a><a href="https://github.com/kw-coms/coms-website/graphs/contributors">기여 기록</a></p>
+    <div class="shots"><img src="img/coms.webp" width="1440" height="900" alt="COM's 워드마크가 크게 놓인 동아리 사이트 첫 화면" loading="lazy"></div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>React, Spring Boot, Docker</dd></div></dl>
+      <div><p>부원들과 함께 만들고, 회장으로서 운영도 맡고 있습니다. 스터디 페이지에서 코드를 바로 돌려 보는 실행기와 회로 실습실은 제가 맡았습니다.</p>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>모르는 코드를 서버에서 실행합니다</h3>
+        <p>부원이 쓴 C, Java, Python 코드를 서버가 실행합니다. 그래서 컨테이너의 네트워크를 끊고, 파일 시스템은 읽기 전용으로 두고, seccomp로 시스템 호출을 제한했습니다. CPU, 메모리, 프로세스 수에도 상한이 있습니다.</p>
+        <h3>서버와 같은 계정으로는 포크 폭탄을 못 막았습니다</h3>
+        <p>프로세스 수 제한은 계정 단위로 셉니다. 제출된 코드가 서버와 같은 계정을 쓰니 서버 프로세스까지 함께 세어 제한이 듣지 않았습니다. 제출된 코드만 쓰는 계정을 따로 만들어 해결했습니다.</p>
+        <h3>끝난 뒤에 아무것도 남기지 않습니다</h3>
+        <p>컨테이너를 계속 다시 쓰기 때문에, 작업마다 그 계정의 프로세스를 모두 끝내고 임시 파일과 공유 메모리를 지웁니다. 권한 상승과 포크 폭탄 같은 공격은 시험으로 만들어 실제 컨테이너에서 돌립니다.</p>
+        <h3>막지 못하는 것도 적어 둡니다</h3>
+        <p>컨테이너는 서버와 커널을 함께 쓰기 때문에 커널 취약점까지 막아 주지는 못합니다. 이런 남은 위험을 <a href="https://github.com/kw-coms/coms-website/blob/main/runner/README.md">실행기 문서</a>에 따로 적었습니다.</p>
+        <figure class="box">
+        <figcaption>제출된 코드가 갇히는 곳</figcaption>
+        <div class="outer">
+          <p><b>컨테이너</b> 네트워크 없음, 읽기 전용 파일 시스템, seccomp</p>
+          <div>
+            <section><b>서버 계정</b><p>요청을 받고, 시간이 넘은 코드를 끝내고, 흔적을 지웁니다.</p><ul><li>root 특권은 네 가지만</li><li>제출된 코드의 파일은 못 읽음</li></ul></section>
+            <section class="jail"><b>제출된 코드 계정</b><p>C와 Python 기준</p><ul><li>프로세스 32개</li><li>메모리 256MB</li><li>CPU 3초</li><li>쓰기는 임시 폴더만</li></ul></section>
+          </div>
+        </div>
+      </figure>
+      </div>
+    </section>
+    <p class="next"><a href="#last-login" style="--c:#121115" class="dark"><span>다음 작업</span><b>마지막 로그인</b></a></p>
+  </article>
+  <article id="last-login" class="project" style="--c:#121115">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>마지막 로그인</h1>
+    <p class="lead">디지털 유품 정리사가 되어 고인의 메일, 사진, 휴대폰 백업을 조사하는 한국어 추리 게임입니다. 본편 전체가 무료입니다.</p>
+    <p class="links"><a class="btn" href="https://choijunhuk.github.io/last-login-play/">해보기</a><a href="https://github.com/choijunhuk/last-login-play">저장소 보기</a></p>
+    <div class="shots"><img src="img/lastlogin.webp" width="920" height="430" alt="비 오는 밤, 불 켜진 모니터가 놓인 책상 위로 마지막 로그인이라는 제목" loading="lazy"><div class="clip"><video src="video/lastlogin.mp4" width="1024" height="640" poster="img/lastlogin-play.webp" muted loop playsinline preload="none" aria-label="마지막 로그인 플레이 영상. 메신저로 첫 의뢰를 받고 답장한 뒤, 가상 터미널에서 의뢰 폴더의 서류를 찾는다."></video><button type="button" data-name="마지막 로그인" hidden>영상 재생</button></div></div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>React. 브라우저와 Windows에서 되고, 가로 1,024픽셀 이상인 PC 화면을 권합니다.</dd></div></dl>
+      <div><p>같은 서류의 두 판본을 대조하고, find, grep, diff 등 명령 20개가 들어 있는 가상 터미널로 단서를 찾습니다. 알아낸 사실을 누구에게 건네느냐에 따라 결말이 달라집니다.</p>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>난이도를 정하기가 어려웠습니다</h3>
+        <p>지금은 네 가지 중에서 고릅니다. 이야기만 보고 싶은 사람은 막히지 않고 볼 수 있고, 직접 정하기를 고르면 안내의 양과 실패의 대가를 따로 맞출 수 있습니다.</p>
+        <h3>무엇을 하는 게임인지 정해야 했습니다</h3>
+        <p>플레이어의 목적을 정하는 일도 쉽지 않았습니다. 지금은 할 일을 한 줄만 보여줄지, 단서와 다음 할 일까지 자세히 알려줄지 플레이어가 고릅니다.</p>
+        <h3>이야기를 짜는 것도 힘들었습니다</h3>
+        <p>본편은 자료를 누구에게 건네느냐에 따라 결말이 달라집니다. 추가 이야기에서는 같은 사건을 여섯 인물의 입장에서 다시 봅니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#netlab" style="--c:#cfe0f6"><span>다음 작업</span><b>NetLab</b></a></p>
+  </article>
+  <article id="netlab" class="project" style="--c:#cfe0f6">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>NetLab</h1>
+    <p class="lead">PC, 스위치, 라우터를 직접 연결하고 패킷이 어떻게 가는지 한 단계씩 따라가는 네트워크 시뮬레이터입니다.</p>
+    <p class="links"><a class="btn" href="https://choijunhuk.github.io/netlab/">해보기</a><a href="https://github.com/choijunhuk/netlab">코드 보기</a></p>
+    <div class="shots"><div class="clip"><video src="video/netlab.mp4" width="820" height="664" poster="img/netlab-step.webp" muted loop playsinline preload="none" aria-label="NetLab에서 핑을 보내고 한 단계씩 실행하는 영상. ARP와 ICMP 패킷이 장비 사이 선을 따라 움직이고, 마지막에 응답이 도착한다."></video><button type="button" data-name="NetLab" hidden>영상 재생</button></div></div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>TypeScript, React, React Flow</dd></div></dl>
+      <div><p>ARP, IPv4 라우팅, TCP, DHCP, DNS, NAT를 엔진이 직접 처리합니다. 장비 전원이나 링크를 끊어 볼 수 있고, 시드와 입력이 같으면 항상 같은 기록이 나옵니다.</p>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>장비 100대를 불러오면 멈췄습니다</h3>
+        <p>장비마다 따로 화면을 갱신해서 갱신이 꼬리를 물었습니다. 바뀐 값을 모아 한 번에 갱신하게 바꿨습니다. 그 뒤 장비 100대와 링크 150개에서 핑 20개가 모두 돌아왔고, 화면은 초당 약 60번 그려졌습니다. Apple M3 Max에서 잰 값입니다.</p>
+        <h3>두 번째 요청이 조용히 사라졌습니다</h3>
+        <p>에코 서버가 보낸 첫 응답의 ACK가 오기 전에 두 번째 요청이 들어오면 버려졌습니다. 앞의 확인이 끝날 때까지 다음 요청을 기다리게 하고, 패킷이 유실되는 상황까지 시험에 넣었습니다.</p>
+        <h3>평범한 데이터를 DNS로 착각했습니다</h3>
+        <p>이 시뮬레이터는 교육용이라 DNS 메시지를 실제 형식 대신 JSON으로 주고받습니다. 그래서 비슷하게 생긴 JSON을 UDP 에코로 보내면 DNS로 처리했습니다. 포트 번호까지 보고 구분하게 고쳤습니다. 이런 문제마다 시험을 남겼고, 통합 검증에서 시험 131개와 브라우저 시나리오 8개를 통과했습니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#chip8" style="--c:#dcf58c"><span>다음 작업</span><b>chip8-rs</b></a></p>
+  </article>
+  <article id="chip8" class="project" style="--c:#dcf58c">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>chip8-rs</h1>
+    <p class="lead">1970년대 가상 머신 CHIP-8을 Rust로 구현한 에뮬레이터입니다. CPU, 메모리, 명령어 해석에 에뮬레이션 라이브러리를 쓰지 않았습니다.</p>
+    <p class="links"><a class="btn" href="#about">이름 벽돌깨기 하기</a><a href="https://github.com/choijunhuk/chip8-rs">코드 보기</a></p>
+    <div class="shots"><img src="img/invaders.webp" width="1290" height="700" alt="chip8-rs 창에서 실행 중인 스페이스 인베이더" loading="lazy"></div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>Rust, minifb, rodio</dd></div></dl>
+      <div><p>확장판인 Super-CHIP 1.1까지 지원하고, 공개 테스트 ROM 여섯 개로 동작을 확인합니다. 소개 페이지의 이름 벽돌깨기도 여기서 돌아갑니다.</p>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>같은 명령이 시대마다 다르게 움직입니다</h3>
+        <p>CHIP-8은 1970년대 원본과 1990년대 확장판의 규칙이 서로 다릅니다. 하나로 맞추면 다른 쪽 게임이 깨집니다. 다른 점 여섯 가지를 켜고 끄는 설정으로 빼고, 자주 쓰는 조합을 vip, schip, modern으로 묶었습니다.</p>
+        <h3>키는 눌렀을 때가 아니라 뗐을 때입니다</h3>
+        <p>원본 기계는 키를 눌렀다 떼야 다음으로 넘어갑니다. 스레드를 멈추는 대신, 키가 떼어질 때까지 같은 명령을 다시 실행하게 했습니다.</p>
+        <h3>화면 없이도 돌아가야 합니다</h3>
+        <p>CPU와 메모리를 맡는 코어는 창, 키보드, 소리를 전혀 모릅니다. 덕분에 창을 띄우지 않고 시험할 수 있고, 이 사이트의 게임도 같은 구조로 브라우저에 옮길 수 있었습니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#ai-review" style="--c:#fbdce6"><span>다음 작업</span><b>AI 코드 리뷰는 믿을 수 있을까?</b></a></p>
+  </article>
+  <article id="ai-review" class="project" style="--c:#fbdce6">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>AI 코드 리뷰는 믿을 수 있을까?</h1>
+    <p class="lead">같은 코드를 LLM에 조건마다 열 번씩 리뷰시켰습니다. 일부러 심은 버그 일곱 개는 매번 찾았지만, 계획에 없던 버그 셋은 조건에 따라 찾는 횟수가 달랐습니다.</p>
+    <p class="links"><a class="btn" href="https://github.com/choijunhuk/prdoctor-mini">실험 코드와 결과 보기</a></p>
+    <div class="chart">
+      <p>계획에 없던 버그를 찾은 횟수, 10번 중</p>
+      <div class="runs"><h3>인증 우회</h3><span>temperature 1.0</span><div role="img" aria-label="10번 중 5번"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div><b aria-hidden="true">5번</b><span>temperature 0.0</span><div role="img" aria-label="10번 중 1번"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b aria-hidden="true">1번</b></div>
+      <div class="runs"><h3>커밋 누락</h3><span>temperature 1.0</span><div role="img" aria-label="10번 중 7번"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div><b aria-hidden="true">7번</b><span>temperature 0.0</span><div role="img" aria-label="10번 중 9번"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><b aria-hidden="true">9번</b></div>
+      <div class="runs"><h3>비밀번호 평문 저장</h3><span>temperature 1.0</span><div role="img" aria-label="10번 중 10번"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><b aria-hidden="true">10번</b><span>temperature 0.0</span><div role="img" aria-label="10번 중 9번"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><b aria-hidden="true">9번</b></div>
+    </div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>Python, Tree-sitter, Claude API</dd></div></dl>
+      <div><p>temperature를 낮춘다고 무조건 나아지지 않았습니다. 커밋 누락은 더 자주 찾았지만, 셋 중 가장 위험한 인증 우회는 거의 놓쳤습니다. 그래서 결과가 늘 같은 규칙 기반 분석기를 함께 돌렸습니다. 모델 하나로 열 번씩만 돌린 작은 실험이라 일반화하기는 이릅니다. 판정 기준과 원본 결과는 저장소에 있습니다.</p>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>로그인이 비밀번호를 확인하지 않았습니다</h3>
+        <p>실험용으로 쓴 코드에 의도하지 않은 버그가 섞여 있었습니다. 아이디만 맞으면 로그인이 됐습니다. 일부러 심은 버그는 LLM이 모두 찾았는데, 정작 이 버그는 조건마다 5번과 1번만 찾았습니다.</p>
+        <h3>규칙 분석기는 다섯 개만 찾았습니다</h3>
+        <p>심은 버그 일곱 개 중 다섯 개입니다. 대신 몇 번을 돌려도 결과가 같습니다. 비밀번호를 평문으로 비교하는 것처럼 뜻을 이해해야 하는 버그 둘은 놓쳤습니다.</p>
+        <h3>정상 코드에는 아무 말도 하지 않았습니다</h3>
+        <p>버그를 모두 고친 코드를 열 번 리뷰시켰더니 잘못된 지적이 한 건도 없었습니다. 심은 버그는 가리킨 줄이 거의 맞고 관련 낱말도 들어 있어야 찾은 것으로 셌습니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#turbo" style="--c:#bfe0fb"><span>다음 작업</span><b>Turbo Circuit</b></a></p>
+  </article>
+  <article id="turbo" class="project" style="--c:#bfe0fb">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>Turbo Circuit</h1>
+    <p class="lead">트랙 네 개와 아이템 아홉 가지가 있는 3D 카트 레이싱입니다. AI 카트와 겨루거나, 화면을 나눠 넷까지 함께 달립니다.</p>
+    <p class="links"><a href="https://choijunhuk.github.io/arcade-kart-racer/">해보기</a><a href="https://github.com/choijunhuk/arcade-kart-racer">코드 보기</a></p>
+    <div class="shots"><img src="img/kart.webp" width="800" height="450" alt="카트 여러 대가 직선 도로에서 자리를 다투는 Turbo Circuit 레이스 화면" loading="lazy"></div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>Godot, GDScript</dd></div></dl>
+      <div>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>고스트가 기록을 못 따라왔습니다</h3>
+        <p>키 입력만 저장하니 부스트 발판의 효과가 빠졌습니다. 카트의 물리 상태와 움직이는 장애물 위치까지 저장하게 바꿨고, 1,143틱짜리 랩을 1틱 차이로 재현합니다.</p>
+        <h3>기울어진 길에서 벽에 수천 번 부딪혔습니다</h3>
+        <p>도로 조각 사이의 작은 단차가 원인이었습니다. 새 트랙은 끊김 없는 노면 하나로 만들었습니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#packet" style="--c:#c3d6c6"><span>다음 작업</span><b>심야접속</b></a></p>
+  </article>
+  <article id="packet" class="project" style="--c:#c3d6c6">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>심야접속</h1>
+    <p class="lead">가상 OS에서 리눅스식 명령으로 의뢰를 푸는 해킹 시뮬레이터입니다.</p>
+    <p class="links"><a href="https://choijunhuk.github.io/packet-trail/">해보기</a><a href="https://github.com/choijunhuk/packet-trail">코드 보기</a></p>
+    <div class="shots"><img src="img/packet.webp" width="1060" height="596" alt="심야접속의 가상 터미널. 손님 계정으로 접속해 금고 폴더에 들어가려다 권한이 없다는 답을 받은 화면" loading="lazy"></div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>Godot, GDScript. 처음 열 때 약 75MB를 받습니다.</dd></div></dl>
+      <div>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>고치지 않았는데 해결로 처리됐습니다</h3>
+        <p>파일이 오염된 채로 권한만 되돌려도 사건이 끝났습니다. 겉으로 보이는 상태가 아니라 파일의 실제 내용을 확인하게 고쳤습니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#barmate" style="--c:#430d19" class="dark"><span>다음 작업</span><b>BarMate</b></a></p>
+  </article>
+  <article id="barmate" class="project" style="--c:#430d19">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>BarMate</h1>
+    <p class="lead">가진 술과 취향으로 오늘 마실 한 잔을 골라 주는 홈바 앱입니다.</p>
+    <p class="links"><a class="btn" href="https://barmate-chi.vercel.app">앱 열기</a><a href="https://github.com/choijunhuk/barmate">코드 보기</a></p>
+    <div class="shots"><img src="img/barmate.webp" width="1600" height="900" alt="BarMate의 홈, 메뉴판 스캔 추천, 네그로니 레시피, 와인 추천 화면" loading="lazy"></div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>TypeScript, React, PWA</dd></div></dl>
+      <div><p>집에 있는 재료로 만들 수 있는 칵테일을 보여주고, 바에서는 메뉴판 사진을 읽어 세 잔을 추천합니다. 웹과 안드로이드에서 씁니다. 19세 이상만 이용할 수 있습니다.</p>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>사진만 보냅니다</h3>
+        <p>AI에는 메뉴판 사진만 보냅니다. 전에 뭘 마셨고 몇 점을 줬는지는 보내지 않고, 취향에 맞는 잔을 고르는 계산은 기기 안에서 합니다.</p>
+        <h3>AI 키는 사용자 것입니다</h3>
+        <p>키는 기기에 저장되고 브라우저가 AI 회사로 바로 보냅니다. BarMate 서버는 거치지 않습니다. 대신 화면에 악성 코드가 끼어들면 키가 위험해서, HTML을 그대로 넣는 코드를 금지하고 CSP로 접속할 수 있는 주소를 제한했습니다.</p>
+        <h3>우리 서버가 없어도 돌아갑니다</h3>
+        <p>데이터를 읽고 쓰는 곳을 한 겹으로 감싸서, 서버 주소가 없으면 기기 저장소를 씁니다. 화면 코드는 지금 어느 쪽인지 모릅니다. AI와 지도는 바깥 서비스를 씁니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#kitweft" style="--c:#bfe6dc"><span>다음 작업</span><b>Kitweft</b></a></p>
+  </article>
+  <article id="kitweft" class="project" style="--c:#bfe6dc">
+    <p class="crumb"><a href="#portfolio">작업 목록</a></p>
+    <h1>Kitweft</h1>
+    <p class="lead">프로젝트, 터미널, Git, AI 코딩 에이전트를 한 창에 모은 데스크톱 앱입니다. 지금은 프리뷰 단계입니다.</p>
+    <p class="links"><a href="https://choijunhuk.github.io/Kitweft/">소개 보기</a><a href="https://github.com/choijunhuk/Kitweft">코드 보기</a></p>
+    <div class="shots"><img src="img/kitweft.webp" width="1440" height="981" alt="코드 편집기 두 개와 터미널이 한 창에 있는 Kitweft" loading="lazy"></div>
+    <div class="about-it">
+      <dl class="meta"><div><dt>기술</dt><dd>Rust</dd></div></dl>
+      <div>
+      </div>
+    </div>
+    <section class="story">
+      <h2>제작기</h2>
+      <div>
+        <h3>같은 폴더를 두 번 훑고 있었습니다</h3>
+        <p>프로젝트 1,024개로 속도를 재다가 찾았습니다. 처음 읽은 목록을 다시 쓰게 해서 두 번째 검색을 없앴습니다.</p>
+      </div>
+    </section>
+    <p class="next"><a href="#phonemote" style="--c:#ffd8ad"><span>다음 작업</span><b>PhoneMote</b></a></p>
+  </article>
+</main>
+
+<main id="view-play" hidden>
+  <section>
+    <h1>게임</h1>
+    <p class="how">설치 없이 브라우저에서 바로 합니다. 마지막 로그인은 제가 방향을 잡았고, 나머지 셋은 아이디어부터 구현까지 AI에게 맡겨 봤습니다.</p>
+    <ul class="cards">
+      <li><a href="https://choijunhuk.github.io/last-login-play/"><span class="pic"><img src="img/lastlogin.webp" alt="" loading="lazy"></span><b>마지막 로그인</b><span>고인의 메일과 사진을 조사하는 추리 게임. 넓은 PC 화면용</span></a><p class="links"><a class="btn" href="https://choijunhuk.github.io/last-login-play/" aria-label="마지막 로그인 플레이">플레이</a><a href="#last-login" aria-label="마지막 로그인 제작기">제작기</a></p></li>
+      <li><a href="https://choijunhuk.github.io/one-beat/"><span class="pic"><img src="img/beat.webp" alt="" loading="lazy"></span><b>한 박자</b><span>공격 버튼이 없는 전술 게임. 적이 적을 맞히게 하세요</span></a><p class="links"><a class="btn" href="https://choijunhuk.github.io/one-beat/" aria-label="한 박자 플레이">플레이</a><a href="https://github.com/choijunhuk/one-beat" aria-label="한 박자 코드, GitHub">코드</a></p></li>
+      <li><a href="https://choijunhuk.github.io/lighthouse-keeper/"><span class="pic"><img src="img/lighthouse.webp" alt="" loading="lazy"></span><b>등대지기</b><span>불빛 하나로 밤바다의 배들을 항구까지 이끄세요</span></a><p class="links"><a class="btn" href="https://choijunhuk.github.io/lighthouse-keeper/" aria-label="등대지기 플레이">플레이</a><a href="https://github.com/choijunhuk/lighthouse-keeper" aria-label="등대지기 코드, GitHub">코드</a></p></li>
+      <li><a href="https://choijunhuk.github.io/all-liars/"><span class="pic"><img src="img/liars.webp" alt="" loading="lazy"></span><b>모두 거짓말</b><span>용의자 전원이 거짓말만 하는 추리 퍼즐</span></a><p class="links"><a class="btn" href="https://choijunhuk.github.io/all-liars/" aria-label="모두 거짓말 플레이">플레이</a><a href="https://github.com/choijunhuk/all-liars" aria-label="모두 거짓말 코드, GitHub">코드</a></p></li>
+    </ul>
+  </section>
+</main>
+</div>
+
+<footer>
+  <ul>
+    <li><a href="https://github.com/choijunhuk"><span>GitHub</span><b>choijunhuk</b></a></li>
+    <li><a href="https://www.instagram.com/jh__k77/"><span>Instagram</span><b>@jh__k77</b></a></li>
+    <li><a href="https://solved.ac/profile/megasonics"><span>solved.ac</span><b>megasonics</b></a></li>
+    <li class="mail"><a href="mailto:choijunhuk2007@gmail.com"><span>이메일</span><b>choijunhuk2007@gmail.com</b></a><button id="copy" type="button">복사</button><span id="copied" class="sr" role="status"></span></li>
+  </ul>
+</footer>
+
+<script src="rom.js"></script>
+<script src="chip8.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
