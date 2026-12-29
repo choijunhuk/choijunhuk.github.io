@@ -1,4 +1,4 @@
-{
+(() => {
 const $ = (id) => document.getElementById(id);
 
 /* ---------- 화면 전환: #about, #portfolio, #작업이름, #play ---------- */
@@ -27,8 +27,18 @@ function route(first) {
   page = id;
 }
 
-addEventListener("hashchange", () => route(false));
-addEventListener("scroll", () => document.body.classList.toggle("scrolled", scrollY > 4), { passive: true });
+// 뒤로 갔을 때는 읽던 자리로, 새로 들어갔을 때는 맨 위로
+const seenAt = new Map(); let here = history.state?.k ?? 0, newest = here;
+if (history.state?.k === undefined) history.replaceState({ k: here }, "");
+addEventListener("hashchange", () => {
+  const back = history.state?.k;
+  if (back === undefined) { here = ++newest; history.replaceState({ k: here }, ""); } else here = back;
+  const y = back === undefined ? 0 : seenAt.get(back);
+  route(false);
+  if (y) scrollTo(0, y);
+});
+addEventListener("scroll", () => { seenAt.set(here, scrollY); document.body.classList.toggle("scrolled", scrollY > 4); }, { passive: true });
+projects.forEach((p) => { p.tabIndex = -1; });
 document.querySelector(".skip").addEventListener("click", (e) => { e.preventDefault(); $("content").focus(); });
 document.addEventListener("click", (e) => { // 이미 그 주소인 링크를 다시 눌렀을 때
   const a = e.target.closest('a[href^="#"]');
@@ -74,12 +84,12 @@ for (const box of document.querySelectorAll(".clip")) {
   const v = box.querySelector("video"), b = box.querySelector("button");
   let want = !still.matches && !navigator.connection?.saveData, seen = false;
   const sync = () => {
-    if (want && seen && current === "portfolio") v.play().catch((e) => { if (e.name === "NotAllowedError") want = false; });
+    if (want && seen && current === "portfolio" && !document.hidden) v.play().catch((e) => { if (e.name === "NotAllowedError") want = false; });
     else v.pause();
   };
   const label = () => {
     b.textContent = v.paused ? "영상 재생" : "영상 멈추기";
-    b.ariaLabel = `${b.dataset.name} ${b.textContent}`;
+    b.setAttribute("aria-label", `${b.dataset.name} ${b.textContent}`);
   };
   label();
   b.hidden = false;
@@ -92,6 +102,7 @@ for (const box of document.querySelectorAll(".clip")) {
     sync();
   });
   still.addEventListener?.("change", () => { if (still.matches) { want = false; sync(); } });
+  document.addEventListener("visibilitychange", sync);
   new IntersectionObserver((es) => { seen = es[es.length - 1].intersectionRatio >= 0.25; sync(); }, { threshold: [0, 0.25] }).observe(v);
 }
 
@@ -103,14 +114,23 @@ $("copy").addEventListener("click", async () => {
   setTimeout(() => { b.textContent = "복사"; $("copied").textContent = ""; }, 2000);
 });
 
+route(true);
+
 /* ---------- 이름 벽돌깨기 ---------- */
+if (!window.NAME_ROM || typeof Chip8 === "undefined") { // 파일을 못 받아도 나머지 화면은 볼 수 있게
+  document.documentElement.classList.remove("gl", "gl-wait");
+  $("screen").hidden = true; document.querySelector(".deck").hidden = true;
+  return;
+}
 const play = window.play = {
   gl: false,
+  dead: false, // 3D 무대를 포기했는지. 늦게 도착한 stage.js 는 이 값을 보고 그만둔다
   get vm() { return vm; },
   get view() { return current; },
   get page() { return page; },
   get paused() { return paused; },
-  flat() { play.gl = false; document.documentElement.classList.remove("gl", "gl-wait", "gl-on", "on-dark"); $("stage").hidden = true; fit(); },
+  get playing() { return !idle; },
+  flat() { play.gl = false; play.dead = true; document.documentElement.classList.remove("gl", "gl-wait", "gl-on", "past", "lifted"); $("stage").hidden = true; fit(); },
 };
 const rom = Uint8Array.from(atob(window.NAME_ROM), (c) => c.charCodeAt(0));
 const PER_FRAME = 300; // 한 프레임(1/60초)에 실행할 명령 수
@@ -118,7 +138,7 @@ const PAD = 2, BLOCKS = 7, DEMO = 8; // ROM이 쓰는 레지스터 번호
 const cv = $("lcd"), g = cv.getContext("2d");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let shown = -1;
-let vm, spent = 0, paused = false, idle = calm.matches, aim = null, won = false, visible = true;
+let vm, spent = 0, paused = false, idle = true, aim = null, won = false, visible = true;
 const held = { 4: new Set(), 6: new Set() };
 const glow = new Float32Array(64 * 32);
 
@@ -133,7 +153,7 @@ function boot() {
   vm = new Chip8(rom);
   spent = 0; glow.fill(0);
   aim = null; won = false;
-  say(paused ? STOPPED : idle ? `움직임을 멈춰 두었습니다. ${touch ? "버튼이나" : "← → 키나"} 화면을 누르면 시작합니다.` : HOW);
+  say(paused ? STOPPED : idle ? "" : HOW);
   if (idle || paused) { frame(); frame(); draw(true); hud(); }
   if (paused) debug();
   $("pause").textContent = paused || idle ? "계속하기" : "멈추기";
@@ -196,7 +216,8 @@ function fit() {
 }
 
 /* 조작 */
-function wake() { if (idle) { idle = false; $("pause").textContent = "멈추기"; say(HOW); } }
+function wake() { if (idle) { idle = false; $("pause").textContent = "멈추기"; say(HOW); } document.documentElement.classList.add("playing"); }
+$("smash").addEventListener("click", () => { if (paused) setPaused(false); wake(); $("pause").focus({ preventScroll: true }); });
 const releasing = new Map();
 function hold(key, who, on) {
   if (paused) on = false;
@@ -251,7 +272,10 @@ for (const ev of ["pointerup", "pointercancel"]) pad.addEventListener(ev, (e) =>
   touchAt = null;
   setTimeout(() => { if (!touchAt) aim = null; }, 60); // 빠르게 튕긴 것도 한 번은 읽게
 });
-$("reset").addEventListener("click", boot);
+$("reset").addEventListener("click", () => { boot(); wake(); });
+$("quit").addEventListener("click", () => { // 이름을 다시 세우고 첫 화면으로
+  setPaused(false); showPanel(false); idle = true; boot(); document.documentElement.classList.remove("playing"); $("smash").focus({ preventScroll: true });
+});
 
 /* 소리 */
 let audio, gain;
@@ -272,7 +296,11 @@ function soundLabel() { // 버튼 글자는 실제 소리 상태를 따른다
   $("sound").classList.toggle("on", on);
   $("sound").textContent = on ? "소리 끄기" : "소리 켜기";
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden) beep(false); });
+let muted = false; // 다른 탭으로 가면 소리를 끄고, 돌아오면 원래대로
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { beep(false); if (audio?.state === "running") { muted = true; audio.suspend(); } }
+  else if (muted) { muted = false; audio.resume(); }
+});
 addEventListener("pagehide", () => beep(false));
 let beeping = false;
 function beep(on) { if (gain && on !== beeping) { beeping = on; gain.gain.setTargetAtTime(on ? 0.04 : 0, audio.currentTime, 0.004); } }
@@ -290,7 +318,8 @@ function debug() {
 $("inspect").addEventListener("click", () => {
   const open = $("debug").hidden;
   showPanel(open);
-  if (open) { setPaused(true); say(STEPPING); $("debug").scrollIntoView({ block: "end", behavior: "smooth" }); }
+  if (!open) say(STOPPED);
+  if (open) { setPaused(true); say(STEPPING); $("debug").scrollIntoView({ block: "end", behavior: calm.matches ? "auto" : "smooth" }); }
 });
 function showPanel(open) {
   $("debug").hidden = !open;
@@ -306,7 +335,7 @@ function setPaused(on) {
 $("pause").addEventListener("click", () => {
   if (idle) { idle = false; setPaused(false); } else setPaused(!paused);
 });
-calm.addEventListener?.("change", () => { if (calm.matches && !idle) setPaused(true); });
+calm.addEventListener?.("change", () => { if (!calm.matches) return; play.flat(); if (!idle) setPaused(true); });
 
 // spent: 이번 프레임에 실행한 명령 수. 타이머는 실제 실행과 똑같이 프레임마다 한 번 준다
 function steps(n) {
@@ -318,7 +347,6 @@ $("step").addEventListener("click", () => steps(1));
 $("stepf").addEventListener("click", () => steps(PER_FRAME - spent));
 
 new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; }).observe($("hero"));
-route(true);
 boot();
 new ResizeObserver(() => requestAnimationFrame(fit)).observe(cv.parentElement);
 addEventListener("resize", fit);
@@ -329,4 +357,4 @@ if (document.documentElement.classList.contains("gl")) {
   const late = setTimeout(() => play.flat(), 9000);
   import("./stage.js").then(() => clearTimeout(late), () => play.flat());
 }
-}
+})();

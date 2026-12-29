@@ -8,7 +8,7 @@ python3 -m http.server 8000   # http://localhost:8000
 
 | 주소 | 내용 |
 |---|---|
-| `/` | 소개. 첫 화면은 이름을 부수는 CHIP-8 벽돌깨기 |
+| `/` | 소개. 이름 부수기를 누르면 CHIP-8 벽돌깨기가 시작된다 |
 | `/#portfolio` | 작업 목록. `/#phonemote`처럼 작업 하나를 바로 열 수도 있습니다 |
 | `/#play` | 게임 링크 모음. 게임은 각자 레포에 있다: `one-beat`, `all-liars`, `lighthouse-keeper`, `yesterday-me` |
 

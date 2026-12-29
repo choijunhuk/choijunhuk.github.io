@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>최준혁</title>
-<meta name="claude:search" content="개인 소개 사이트이자 포트폴리오. 첫 화면에서 3D 블록으로 세운 이름을 공으로 부술 수 있고, 스크롤하면 블록들이 흩어졌다가 프로젝트 화면으로 다시 맞춰진다.">
+<meta name="claude:search" content="개인 소개 사이트이자 포트폴리오. 첫 화면에서 3D 블록으로 세운 이름을 공으로 부술 수 있고, 스크롤하면 그 블록들이 뒤집히며 프로젝트 화면으로 바뀐다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Rust로 에뮬레이터를, TypeScript로 게임을 만드는 최준혁의 소개와 포트폴리오.">
 <meta property="og:type" content="website">
@@ -17,7 +17,10 @@
 <link rel="stylesheet" href="style.css">
 <script>
 // 3D 무대를 쓸 수 있을 때만 자리를 비워 둔다. 못 쓰면 평평한 화면이 그대로 남는다.
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !matchMedia("print").matches && window.WebGL2RenderingContext) { document.documentElement.classList.add("gl", "gl-wait"); }
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGL2RenderingContext && CSS.supports("height", "1svh") && CSS.supports("selector(:has(*))")) {
+  document.documentElement.classList.add("gl", "gl-wait");
+  setTimeout(() => { if (!window.play) document.documentElement.classList.remove("gl", "gl-wait"); }, 9000);
+}
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <noscript><style>[hidden]{display:block!important}#all{display:none!important}</style></noscript>
@@ -37,12 +40,12 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !matchMedia("prin
 <div id="content" tabindex="-1">
 
 <main id="view-about">
-  <section class="hero" id="hero" data-step="name" data-bg="#d9d8de" data-fg="ink" aria-label="이름 벽돌깨기">
+  <section class="hero" id="hero" data-step="name" aria-label="이름 벽돌깨기">
     <div class="screen" id="screen"><canvas id="lcd" width="1024" height="512" role="img" aria-label="최준혁이라는 글자를 공으로 부수는 벽돌깨기 게임. 좌우 화살표 키로 조종합니다."></canvas></div>
     <div class="hello">
       <h1><span class="sr">최준혁, </span>게임과 도구를 만듭니다</h1>
       <div><p>광운대학교 컴퓨터정보공학부 1학년이고, 컴퓨터 학술동아리 COM's의 회장입니다.</p>
-      <p class="links"><a class="btn" href="#portfolio">작업 보기</a><a href="#play">게임 하기</a></p></div>
+      <p class="links"><a class="btn" href="#portfolio">작업 보기</a><button id="smash" type="button">이름 부수기</button></p></div>
     </div>
     <div class="deck">
       <div class="pads">
@@ -52,6 +55,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !matchMedia("prin
       <p id="status" role="status">← → 키를 누르거나 화면을 끌면 직접 할 수 있습니다.</p>
       <p class="count">남은 블록 <b id="left-count">108</b></p>
       <div class="tools">
+        <button id="quit" type="button">그만하기</button>
         <button id="pause" type="button">멈추기</button>
         <button id="reset" type="button">처음부터</button>
         <button id="sound" type="button">소리 켜기</button>
@@ -73,17 +77,15 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !matchMedia("prin
 
   <section class="tour" aria-label="대표 작업과 게임">
     <ul>
-      <li data-step="phonemote" data-img="img/phonemote-party.webp" data-video="video/phonemote.mp4" data-bg="#ffc58a" data-fg="ink"><a href="#phonemote"><img src="img/phonemote-party.webp" alt="" loading="lazy"><span class="say"><b>PhoneMote</b><span>폰을 휘두르고 기울여 PC 화면 속 게임을 합니다. 앱을 깔지 않고 QR만 찍으면 최대 10명이 함께 합니다.</span><span class="btn">자세히</span></span></a></li>
-      <li data-step="coms" data-img="img/coms.webp" data-bg="#2a1f7a" data-fg="light"><a href="#coms"><img src="img/coms.webp" alt="" loading="lazy"><span class="say"><b>COM's 사이트</b><span>신입 지원부터 공지, 해커톤 채점까지 동아리가 매일 쓰는 사이트입니다. 부원이 쓴 코드를 안전하게 실행하는 부분을 맡았습니다.</span><span class="btn">자세히</span></span></a></li>
-      <li data-step="last-login" data-img="img/lastlogin-play.webp" data-video="video/lastlogin.mp4" data-bg="#2b2420" data-fg="light"><a href="#last-login"><img src="img/lastlogin-play.webp" alt="" loading="lazy"><span class="say"><b>마지막 로그인</b><span>고인의 메일과 사진, 휴대폰 백업을 조사하는 추리 게임입니다. 알아낸 것을 누구에게 건네느냐에 따라 결말이 달라집니다.</span><span class="btn">자세히</span></span></a></li>
-      <li data-step="one-beat" data-img="img/beat.webp" data-bg="#6b3fa0" data-fg="light"><a href="https://choijunhuk.github.io/one-beat/"><img src="img/beat.webp" alt="" loading="lazy"><span class="say"><b>한 박자</b><span>공격 버튼이 없는 던전 전술 게임입니다. 적의 다음 수를 읽고 비켜서서 적이 적을 베게 만드세요.</span><span class="btn">플레이</span></span></a></li>
-      <li data-step="all-liars" data-img="img/liars.webp" data-bg="#8c3b22" data-fg="light"><a href="https://choijunhuk.github.io/all-liars/"><img src="img/liars.webp" alt="" loading="lazy"><span class="say"><b>모두 거짓말</b><span>용의자 전원이 거짓말만 합니다. 거짓말끼리 맞대어 범인을 찾는 추리 퍼즐입니다.</span><span class="btn">플레이</span></span></a></li>
-      <li data-step="lighthouse-keeper" data-img="img/lighthouse.webp" data-bg="#1c4f9c" data-fg="light"><a href="https://choijunhuk.github.io/lighthouse-keeper/"><img src="img/lighthouse.webp" alt="" loading="lazy"><span class="say"><b>등대지기</b><span>배들은 불빛만 따라옵니다. 폭풍 속에서 등대 불빛 하나로 배를 항구까지 이끄세요.</span><span class="btn">플레이</span></span></a></li>
-      <li data-step="yesterday-me" data-img="img/yesterday.webp" data-bg="#e7a9c4" data-fg="ink"><a href="https://choijunhuk.github.io/yesterday-me/"><img src="img/yesterday.webp" alt="" loading="lazy"><span class="say"><b>어제의 나</b><span>어제의 내가 문을 열어 주는 사이에 오늘의 내가 지나갑니다. 하루를 겹쳐 푸는 시간 퍼즐 15판입니다.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="phonemote" data-img="img/phonemote-party.webp"><a href="#phonemote"><img src="img/phonemote-party.webp" alt="" loading="lazy"><span class="say"><b>PhoneMote</b><span>폰을 휘두르고 기울여 PC 화면 속 게임을 합니다. 앱을 깔지 않고 QR만 찍으면 최대 10명이 함께 합니다.</span><span class="btn">자세히</span></span></a></li>
+      <li data-step="coms" data-img="img/coms.webp"><a href="#coms"><img src="img/coms.webp" alt="" loading="lazy"><span class="say"><b>COM's 사이트</b><span>신입 지원부터 공지, 해커톤 채점까지 동아리가 매일 쓰는 사이트입니다. 부원이 쓴 코드를 안전하게 실행하는 부분을 맡았습니다.</span><span class="btn">자세히</span></span></a></li>
+      <li data-step="last-login" data-img="img/lastlogin-play.webp"><a href="#last-login"><img src="img/lastlogin-play.webp" alt="" loading="lazy"><span class="say"><b>마지막 로그인</b><span>고인의 메일과 사진, 휴대폰 백업을 조사하는 추리 게임입니다. 알아낸 것을 누구에게 건네느냐에 따라 결말이 달라집니다.</span><span class="btn">자세히</span></span></a></li>
+      <li data-step="one-beat" data-img="img/beat.webp"><a href="https://choijunhuk.github.io/one-beat/"><img src="img/beat.webp" alt="" loading="lazy"><span class="say"><b>한 박자</b><span>공격 버튼이 없는 던전 전술 게임입니다. 적의 다음 수를 읽고 비켜서서 적이 적을 베게 만드세요.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="all-liars" data-img="img/liars.webp"><a href="https://choijunhuk.github.io/all-liars/"><img src="img/liars.webp" alt="" loading="lazy"><span class="say"><b>모두 거짓말</b><span>용의자 전원이 거짓말만 합니다. 거짓말끼리 맞대어 범인을 찾는 추리 퍼즐입니다.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="lighthouse-keeper" data-img="img/lighthouse.webp"><a href="https://choijunhuk.github.io/lighthouse-keeper/"><img src="img/lighthouse.webp" alt="" loading="lazy"><span class="say"><b>등대지기</b><span>배들은 불빛만 따라옵니다. 폭풍 속에서 등대 불빛 하나로 배를 항구까지 이끄세요.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="yesterday-me" data-img="img/yesterday.webp"><a href="https://choijunhuk.github.io/yesterday-me/"><img src="img/yesterday.webp" alt="" loading="lazy"><span class="say"><b>어제의 나</b><span>어제의 내가 문을 열어 주는 사이에 오늘의 내가 지나갑니다. 하루를 겹쳐 푸는 시간 퍼즐 15판입니다.</span><span class="btn">플레이</span></span></a></li>
     </ul>
   </section>
-  <div data-step="end" data-bg="#ffffff" data-fg="ink" class="end" aria-hidden="true"></div>
-
   <section class="bio">
     <h2>소개</h2>
     <dl>
@@ -247,7 +249,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !matchMedia("prin
     <div class="shots"><img src="img/invaders.webp" width="1290" height="700" alt="chip8-rs 창에서 실행 중인 스페이스 인베이더" loading="lazy"></div>
     <div class="about-it">
       <dl class="meta"><div><dt>기술</dt><dd>Rust, minifb, rodio</dd></div></dl>
-      <div><p>확장판인 Super-CHIP 1.1까지 지원하고, 공개 테스트 ROM 여섯 개로 동작을 확인합니다. 소개 페이지의 이름 벽돌깨기도 여기서 돌아갑니다.</p>
+      <div><p>확장판인 Super-CHIP 1.1까지 지원하고, 공개 테스트 ROM 여섯 개로 동작을 확인합니다. 소개 페이지의 이름 벽돌깨기는 이 에뮬레이터의 핵심 부분을 JavaScript로 옮긴 것에서 돌아갑니다.</p>
       </div>
     </div>
     <section class="story">
