@@ -12,18 +12,18 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /* ---------- 셰이더 ---------- */
 const HEAD = /* glsl */`
 attribute vec2 aF; attribute vec2 aI; attribute vec4 aR;
-uniform float uT, uP, uSide, uQuiet; uniform vec2 uK, uF, uI, uRel; uniform mat4 uMA, uMB;
+uniform float uT, uP, uSide, uQuiet; uniform vec2 uK, uF, uI, uRel, uCA, uCB; uniform mat4 uMA, uMB;
 uniform sampler2D uTA, uTB, uChip; uniform vec3 uPtr; uniform vec4 uRip[6];
 varying vec3 vL, vFace, vX, vY, vZ; varying vec2 vCell; varying float vE, vLit, vRest;
 mat3 rx(float a){ float c=cos(a), s=sin(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }
 mat3 ry(float a){ float c=cos(a), s=sin(a); return mat3(c,0.,-s, 0.,1.,0., s,0.,c); }
 float chipAt(vec2 f){ vec2 c = vec2(f.x + 32., 15.5 - f.y); if (c.x < 0. || c.y < 0. || c.x >= 64. || c.y >= 32.) return 0.; return texelFetch(uChip, ivec2(c), 0).r; }
 // k: 0 작업 화면, 1 이름이 적힌 바닥, 2 화면 밖
-vec4 seat(float k, sampler2D t, float rel, vec2 ptr, out float lit) {
+vec4 seat(float k, sampler2D t, vec2 cov, float rel, vec2 ptr, out float lit) {
   lit = 0.;
   if (k < .5) {
     if (aI.y >= uI.y) return vec4(0.);
-    vec3 c = textureLod(t, (aI + .5) / uI, 2.).rgb; float d = distance(aI + .5, ptr);
+    vec3 c = textureLod(t, ((aI + .5) / uI - .5) * cov + .5, 2.).rgb; float d = distance(aI + .5, ptr);
     return vec4(aI + .5 - uI * .5, dot(c, vec3(.3, .5, .2)) * rel + 5. * exp(-d * d / 60.), 1.);
   }
   float h = .35 * sin(aF.x * .11 + uT * .55) * cos(aF.y * .13 - uT * .4) + aR.y * .22;
@@ -34,7 +34,7 @@ vec4 seat(float k, sampler2D t, float rel, vec2 ptr, out float lit) {
   return vec4(aF, h, 1.);
 }
 vec3 place() {
-  float la, lb; vec4 a = seat(uK.x, uTA, uRel.x, uPtr.xy, la), b = seat(uK.y, uTB, uRel.y, uPtr.xy, lb);
+  float la, lb; vec4 a = seat(uK.x, uTA, uCA, uRel.x, uPtr.xy, la), b = seat(uK.y, uTB, uCB, uRel.y, uPtr.xy, lb);
   float wait = (aF.x / uF.x * uSide + .5) * .5 + (.5 - aF.y / uF.y) * .16 + aR.x * .06;
   float e = clamp(uP * 1.72 - wait, 0., 1.); e = e * e * e * (e * (e * 6. - 15.) + 10.);
   float mid = sin(3.14159 * e), dp = 3.;
@@ -48,7 +48,7 @@ vec3 place() {
   return M * (R * (position * vec3(sz, sz, dp * min(1., sz * 2.)))) + c;
 }`;
 const FRAG = /* glsl */`
-uniform vec2 uK, uI; uniform sampler2D uTA, uTB; uniform vec3 uBase, uLit;
+uniform vec2 uK, uI, uCA, uCB; uniform sampler2D uTA, uTB; uniform vec3 uBase, uLit;
 varying vec3 vL, vFace, vX, vY, vZ; varying vec2 vCell; varying float vE, vLit, vRest;
 vec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }`;
 
@@ -62,7 +62,7 @@ function patch(m, u, color) {
       .replace("#include <map_fragment>", /* glsl */`
         bool second = vE > .5; float kind = second ? uK.y : uK.x;
         vec2 f = vL.xy; if (second) f.y = -f.y; // 뒤집힌 뒤에는 뒷면이 앞이 된다
-        vec2 at = (vCell + .5 + f) / uI;
+        vec2 at = ((vCell + .5 + f) / uI - .5) * (second ? uCB : uCA) + .5;
         vec3 pic = lin(second ? texture2D(uTB, at).rgb : texture2D(uTA, at).rgb);
         diffuseColor.rgb = kind < .5 ? pic : mix(uBase, uLit, step(.5, vLit));
         float up = second ? -vL.z : vL.z, side = 1. - abs(vFace.z);
@@ -94,7 +94,7 @@ drop.renderOrder = -1; scene.add(drop);
 const px = new Float32Array(64 * 32), want = new Uint8Array(64 * 32), chip = new THREE.DataTexture(px, 64, 32, THREE.RedFormat, THREE.FloatType);
 const blank = new THREE.DataTexture(new Uint8Array([200, 200, 205, 255]), 1, 1); blank.needsUpdate = true;
 const U = {
-  uT: { value: 0 }, uP: { value: 0 }, uSide: { value: 1 }, uQuiet: { value: -15 }, uK: { value: new THREE.Vector2(1, 0) }, uF: { value: new THREE.Vector2() }, uI: { value: new THREE.Vector2() }, uRel: { value: new THREE.Vector2() },
+  uT: { value: 0 }, uP: { value: 0 }, uSide: { value: 1 }, uQuiet: { value: -15 }, uK: { value: new THREE.Vector2(1, 0) }, uF: { value: new THREE.Vector2() }, uI: { value: new THREE.Vector2() }, uRel: { value: new THREE.Vector2() }, uCA: { value: new THREE.Vector2(1, 1) }, uCB: { value: new THREE.Vector2(1, 1) },
   uMA: { value: new THREE.Matrix4() }, uMB: { value: new THREE.Matrix4() }, uTA: { value: blank }, uTB: { value: blank }, uChip: { value: chip }, uPtr: { value: new THREE.Vector3(999, 999, 0) },
   uRip: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uBase: { value: new THREE.Color("#b0afb8") }, uLit: { value: new THREE.Color("#e0245e") },
 };
@@ -133,19 +133,35 @@ function burst(x, y) {
 }
 
 /* ---------- 장면 목록 ---------- */
-const loader = new THREE.TextureLoader();
-const S = steps.map((el, i) => ({ el, i, kind: el.dataset.step === "name" ? 1 : el.dataset.step === "end" ? 2 : 0, bg: new THREE.Color(el.dataset.bg), dark: el.dataset.fg === "light", side: i % 2 ? 1 : -1, rel: +(el.dataset.relief ?? 2.2), m: new THREE.Matrix4(), tex: null, video: null, top: 0 }));
+// 장면 하나 = 블록들이 이룰 모양 하나. 소개는 스크롤로, 목록과 작업 화면은 고른 것에 따라 넘어간다.
+const loader = new THREE.TextureLoader(), pics = new Map();
+const luma = (c) => { const n = new THREE.Color(c); return n.r * .3 + n.g * .59 + n.b * .11; };
+const make = (o) => ({ kind: 0, side: 1, rel: 2.2, at: "tour", video: null, live: null, top: 0, m: new THREE.Matrix4(), ...o, bg: new THREE.Color(o.bg), dark: o.dark ?? luma(o.bg) < .3 });
+const S = steps.map((el, i) => make({ el, i, kind: el.dataset.step === "name" ? 1 : el.dataset.step === "end" ? 2 : 0, bg: el.dataset.bg, dark: el.dataset.fg === "light", side: i % 2 ? 1 : -1, img: el.dataset.img, clip: el.dataset.video }));
+const away = make({ kind: 2, bg: "#ffffff", dark: false });
+const pages = {}, lists = { portfolio: [], play: [] }; let active = { portfolio: 0, play: 0 };
+for (const a of document.querySelectorAll(".project")) pages[a.id] = make({ at: "page", el: a.querySelector(".head"), img: a.dataset.img, bg: a.style.getPropertyValue("--c").trim() });
+for (const [name, sel] of [["portfolio", ".works > li"], ["play", "#view-play .cards > li"]]) document.querySelectorAll(sel).forEach((li, k) => {
+  const p = pages[li.querySelector("a").hash?.slice(1)], t = S.find((s) => s.el.querySelector?.("a")?.getAttribute("href") === li.querySelector("a").getAttribute("href"));
+  lists[name].push(make({ at: "list", el: li, img: p?.img ?? t?.img ?? li.querySelector("img").getAttribute("src"), bg: "#" + (p ?? t ?? { bg: new THREE.Color("#2b2420") }).bg.getHexString() }));
+  const pick = () => { active[name] = k; mark(name); }; li.addEventListener("pointerenter", pick); li.addEventListener("focusin", pick);
+});
+function mark(name) { lists[name].forEach((s, k) => s.el.classList.toggle("on", k === active[name])); }
+mark("portfolio"); mark("play");
+function pic(url) {
+  if (!pics.has(url)) { const e = { tex: null, cover: new THREE.Vector2(1, 1) }; pics.set(url, e); loader.load(url, (t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; const q = t.image.width / t.image.height / 1.6; e.cover.set(q > 1 ? 1 / q : 1, q > 1 ? 1 : q); e.tex = t; }); }
+  return pics.get(url);
+}
 function load(s) {
-  if (!s || s.kind || s.tex) return;
-  s.tex = blank; const { img, video } = s.el.dataset;
-  const set = (t) => { t.generateMipmaps = !video; t.minFilter = video ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; };
-  loader.load(img, (t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; if (!s.live) s.tex = t; s.still = t; dirty = true; });
-  if (video && !navigator.connection?.saveData) {
-    const v = s.video = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, preload: "auto", crossOrigin: "anonymous", src: video });
-    v.addEventListener("playing", () => { if (!s.live) { const t = new THREE.VideoTexture(v); set(t); s.live = t; } s.tex = s.live; });
-    v.addEventListener("error", () => { s.video = null; if (s.still) s.tex = s.still; });
+  if (!s || s.kind || s.pic) return;
+  s.pic = pic(s.img);
+  if (s.clip && !navigator.connection?.saveData) {
+    const v = s.video = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, preload: "auto", src: s.clip });
+    v.addEventListener("playing", () => { if (s.live) return; const t = new THREE.VideoTexture(v), q = v.videoWidth / v.videoHeight / 1.6; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; s.live = { tex: t, cover: new THREE.Vector2(q > 1 ? 1 / q : 1, q > 1 ? 1 : q) }; });
+    v.addEventListener("error", () => { s.video = s.live = null; });
   }
 }
+const face = (s) => s.live ?? s.pic;
 let W = 0, H = 0, aspect = 1, VW = 1, dirty = true, ratio = Math.min(devicePixelRatio || 1, 2);
 const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), eul = new THREE.Euler(), sc = new THREE.Vector3();
 function pose(s, sway) {
@@ -153,6 +169,9 @@ function pose(s, sway) {
   if (s.kind) { // 이름 판: 위쪽이 멀어지게 눕혀 블록 옆면과 그림자가 보이게 한다
     const k = tall ? VW / 70 : Math.min(VW / 82, VH / 47);
     eul.set(-.5 + sway.y * .05, sway.x * .07, 0); pos.set(0, tall ? VH * .17 : VH * .13, 0); sc.setScalar(k);
+  } else if (s.at !== "tour") { // 목록과 작업 화면: 오른쪽에 서서 페이지와 함께 올라간다
+    const w = Math.min(VW * .5, VH * .8 * 1.6), k = w / U.uI.value.x;
+    eul.set(.05 + sway.y * .1, -.32 + sway.x * .14, .012); pos.set(VW * .5 - Math.max(VW * .045, (VW - 122) / 2) - w * .5, scrollY / H * VH, 0); sc.setScalar(k);
   } else {
     const w = tall ? VW * .86 : Math.min(VW * .55, VH * .84 * 1.6), k = w / U.uI.value.x;
     eul.set(.05 + sway.y * .1, -s.side * (tall ? .16 : .34) + sway.x * .14, s.side * .015);
@@ -183,6 +202,24 @@ function target() {
   const y = scrollY; let i = 0; while (i < S.length - 2 && y >= S[i + 1].top) i++;
   return i + clamp((y - S[i].top) / Math.max(1, S[i + 1].top - S[i].top));
 }
+let from = away, to = away, p = 1, free = true; // free: 소개 화면에서 스크롤을 따라가는 중
+function wanted() { // 지금 화면이 원하는 장면. 무대가 필요 없으면 null
+  if (play.view === "about") return scrollY < S.at(-1).top + H * .6 ? S[Math.round(f)] : null;
+  if (W < 900) return null;
+  const s = pages[play.page] ?? (lists[play.view] ? lists[play.view][active[play.view]] : null);
+  return s && scrollY < H * 1.3 ? s : null;
+}
+function direct(dt) {
+  const goal = target(); if (play.view === "about") { f += (goal - f) * (1 - Math.exp(-dt * 6)); if (Math.abs(goal - f) < .0005 || !free) f = goal; }
+  const t = wanted(); if (!t) return false;
+  if (play.view === "about" && (free || (to === t && p >= 1))) {
+    free = true; const i = Math.min(Math.floor(f), S.length - 2); from = S[i]; to = S[i + 1]; p = clamp((f - i - .14) / .72); return true;
+  }
+  if (free) { free = false; if (p < .5) to = from; from = to; p = 1; }
+  if (to !== t && p >= 1) { from = to; to = t; p = 0; }
+  p = Math.min(1, p + dt * (to === t ? .8 : 2.4));
+  return true;
+}
 function board3d(dt) {
   const vm = play.vm, bx = vm.v[3], by = vm.v[4], alive = by < 32;
   let changed = 0;
@@ -201,23 +238,24 @@ function board3d(dt) {
 function render(t) {
   requestAnimationFrame(render);
   const dt = Math.min((t - last) / 1000 || 0, .05); last = t;
-  const show = play.view === "about" && scrollY < S.at(-1).top + H * .6; if (show !== on) { on = show; canvas.style.visibility = on ? "" : "hidden"; if (!on) S.forEach((s) => s.video?.pause()); }
-  if (!on || document.hidden || !W) return;
-  const goal = target(); f += (goal - f) * (1 - Math.exp(-dt * 6)); if (Math.abs(goal - f) < .0005) f = goal;
-  const i = Math.min(Math.floor(f), S.length - 2), a = S[i], b = S[i + 1], p = clamp((f - i - .14) / .72);
-  load(a); load(b); load(S[i + 2]);
-  for (const s of S) if (s.video) { const near = Math.abs(f - s.i) < .8 && !play.paused; if (near && s.video.paused) s.video.play().catch(() => {}); else if (!near && !s.video.paused) s.video.pause(); }
+  const show = !!W && !document.hidden && direct(dt); if (show !== on) { on = show; canvas.style.visibility = on ? "" : "hidden"; if (!on) { S.forEach((s) => s.video?.pause()); if (play.view !== "about") { free = false; from = to = away; p = 1; } root.classList.remove("on-dark"); } }
+  root.classList.toggle("past", !on || (play.view === "about" ? scrollY > S.at(-1).top + H * .2 : scrollY > ((pages[play.page] ?? lists[play.view]?.[0] ?? S[0]).at === "page" ? pages[play.page].el.offsetHeight : H) - 90));
+  if (!on) return;
+  const a = from, b = to;
+  load(a); load(b); if (free) load(S[b.i + 1]); else lists[play.view]?.forEach(load);
+  for (const s of S) if (s.video) { const near = free && Math.abs(f - s.i) < .8 && !play.paused; if (near && s.video.paused) s.video.play().catch(() => {}); else if (!near && !s.video.paused) s.video.pause(); }
   const k = 1 - Math.exp(-dt * 4); sway.x += ((ptr.on ? ptr.x : 0) - sway.x) * k; sway.y += ((ptr.on ? -ptr.y : 0) - sway.y) * k;
-  if (!play.paused) U.uT.value += dt; U.uP.value = p; U.uK.value.set(a.kind, b.kind); U.uSide.value = b.side; U.uRel.value.set(a.rel, b.rel);
-  U.uMA.value.copy(pose(a, sway)); U.uMB.value.copy(pose(b, sway)); U.uTA.value = a.tex || blank; U.uTB.value = b.tex || blank;
+  if (!play.paused) U.uT.value += dt; U.uP.value = p; U.uK.value.set(a.kind, b.kind); U.uSide.value = b.at === "list" && a.at === "list" ? 1 : b.side; U.uRel.value.set(a.rel, b.rel);
+  U.uMA.value.copy(pose(a, sway)); U.uMB.value.copy(pose(b, sway));
+  const fa = face(a), fb = face(b); U.uTA.value = fa?.tex ?? blank; U.uTB.value = fb?.tex ?? blank; if (fa) U.uCA.value.copy(fa.cover); if (fb) U.uCB.value.copy(fb.cover);
   const cur = p < .5 ? a : b;
   if (ptr.on && !cur.kind) { const [x, y] = onBoard(ptr.x, ptr.y, cur.m); U.uPtr.value.set(x + U.uI.value.x / 2, y + U.uI.value.y / 2, 0); } else if (ptr.on && cur.kind === 1) { const [x, y] = onBoard(ptr.x, ptr.y, cur.m); U.uPtr.value.set(x, y, 0); } else U.uPtr.value.set(999, 999, 0);
-  if (i === 0) { board.matrix.copy(a.m); board3d(dt); const s = clamp(1 - p * 5); ball.scale.setScalar(s); bat.scale.setScalar(s); } board.visible = i === 0 && p < .9;
+  const q = a === S[0] ? p : b === S[0] ? 1 - p : 1; board.visible = q < .9; if (board.visible) { board.matrix.copy(S[0].m); board3d(dt); const s = clamp(1 - q * 5); ball.scale.setScalar(s); bat.scale.setScalar(s); }
   bg.copy(a.bg).lerp(b.bg, clamp(p * 1.4 - .2)); scene.background = bg; 
   { const q = cur.kind ? 0 : cur === b ? clamp((p - .55) / .45) : clamp(1 - p / .45), e = q * q * (3 - 2 * q); drop.visible = e > .001; drop.material.uniforms.uO.value = e * (cur.dark ? .55 : .3); drop.material.uniforms.uC.value.copy(cur.bg).multiplyScalar(.18);
     cur.m.decompose(drop.position, drop.quaternion, sc); drop.scale.set(sc.x * U.uI.value.x * 1.42, sc.x * U.uI.value.y * 1.5, 1); const g = sc.x * U.uI.value.x; drop.position.x += g * .06; drop.position.y -= g * .085; drop.position.z = -14; }
-  root.style.setProperty("--hero", clamp(1 - f * 4).toFixed(3));
-  root.style.setProperty("--stage", `#${bg.getHexString()}`); root.classList.toggle("on-dark", cur.dark);
+  root.style.setProperty("--hero", (free ? clamp(1 - f * 4) : 1).toFixed(3));
+  root.style.setProperty("--stage", bg.getStyle()); root.classList.toggle("on-dark", cur.dark);
   renderer.render(scene, camera);
   if (!ready) { ready = true; play.gl = true; root.classList.remove("gl-wait"); root.classList.add("gl-on"); }
   // 느린 기기에서는 해상도부터, 그다음 그림자를 줄인다
@@ -226,5 +264,5 @@ function render(t) {
 const lock = new URLSearchParams(location.search).get("q") === "high";
 canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); play.flat(); });
 addEventListener("resize", layout); addEventListener("load", layout); addEventListener("hashchange", () => requestAnimationFrame(layout)); new ResizeObserver(layout).observe(document.getElementById("view-about"));
-root.classList.add("gl"); layout(); f = target(); await renderer.compileAsync(scene, camera); requestAnimationFrame(render);
-window.stage = { S, U, get f() { return f; }, set f(v) { f = v; }, renderer };
+root.classList.add("gl"); layout(); f = target(); if (play.view === "about") { from = S[0]; to = S[1]; } else free = false; await renderer.compileAsync(scene, camera); requestAnimationFrame(render);
+window.stage = { S, U, get f() { return f; }, get p() { return p; }, set f(v) { f = v; }, renderer };

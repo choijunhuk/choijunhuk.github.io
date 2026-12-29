@@ -108,6 +108,7 @@ const play = window.play = {
   gl: false,
   get vm() { return vm; },
   get view() { return current; },
+  get page() { return page; },
   get paused() { return paused; },
   flat() { play.gl = false; document.documentElement.classList.remove("gl", "gl-wait", "gl-on", "on-dark"); $("stage").hidden = true; fit(); },
 };

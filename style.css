@@ -47,7 +47,7 @@ main > section, .project { padding: 0 var(--side); }
 
 /* 첫 화면: 이름 판과 그 위에서 도는 게임 */
 #stage { position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: 0; display: none; }
-#content, .top { position: relative; z-index: 1; } .top { position: sticky; z-index: 10; }
+#content, .top, footer { position: relative; z-index: 1; } .top { position: sticky; z-index: 10; }
 .hero { background: #d9d8de; padding-top: 12px !important; padding-bottom: 14px !important; }
 .screen { width: 100%; max-width: max(320px, min(1080px, calc((100svh - 380px) * 2))); margin: 0 auto; touch-action: pan-y; cursor: ew-resize; }
 #lcd { display: block; width: 100%; aspect-ratio: 2; margin: 0 auto; image-rendering: pixelated; }
@@ -82,9 +82,9 @@ main > section, .project { padding: 0 var(--side); }
 
 /* 3D 무대가 켜졌을 때 */
 .gl #stage { display: block; } .gl body { background: #fff; } .gl:not(.gl-on) #stage { background: #d9d8de; }
-.gl:has(#view-about:not([hidden])) .top { position: fixed; left: 0; right: 0; background: none; border: 0; }
-.gl:has(#view-about:not([hidden])) .top nav a { color: var(--ink); } .gl:has(#view-about:not([hidden])) .top [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
-.gl.on-dark:has(#view-about:not([hidden])) .top, .gl.on-dark:has(#view-about:not([hidden])) .top a { color: #fff; }
+.gl:has(#view-about:not([hidden])) .top { position: fixed; left: 0; right: 0; } .gl:not(.past) .top, .gl:not(.past) .scrolled .top { background: none; border-color: transparent; } .gl:not(.past) .scrolled .top:not(:has([href="#about"][aria-current])) { background: linear-gradient(var(--stage) 60%, transparent); }
+.gl:not(.past) .top nav a { color: var(--ink); } .gl:not(.past) .top [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.gl.on-dark:not(.past) .top, .gl.on-dark:not(.past) .top a { color: #fff; }
 .gl .hero { background: none; min-height: 100svh; display: flex; flex-direction: column; padding-top: 60px !important; }
 .gl .hero > :not(.screen) { opacity: var(--hero, 1); } .gl .screen { flex: 1; max-width: none; min-height: 34svh; } .gl #lcd { opacity: 0; width: 100%; height: 100%; aspect-ratio: auto; }
 .gl .tour { padding-top: 0 !important; pointer-events: none; } .gl .tour a { pointer-events: auto; } .gl .tour ul { gap: 0; }
@@ -112,6 +112,31 @@ li:has(a[href="#last-login"]) .plate img { object-position: 0 50%; }
 .bio dl > div { display: grid; grid-template-columns: 12em minmax(0, 1fr); gap: 8px 32px; padding: 24px 0; border-top: 1px solid var(--line); }
 .bio dt { font-weight: 600; }
 .bio dd { max-width: 38em; }
+
+/* 넓은 화면에서는 목록과 작업 머리글도 무대 위에 선다 */
+@media (min-width: 900px) {
+  .gl .top { position: fixed; left: 0; right: 0; }
+  .gl #work-list, .gl #view-play > section { padding: 0 !important; }
+  .gl #work-list > h1, .gl #view-play h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gl .works, .gl #view-play .cards { display: flex; flex-direction: column; justify-content: center; gap: 0; margin: 0; min-height: 100svh; padding: 70px 0 72px var(--side); width: 52%; transition: color .4s; }
+  .gl #work-list, .gl #view-play > section { position: relative; } .gl #work-list > .how, .gl #view-play .how { position: absolute; left: var(--side); top: calc(100svh - 62px); width: 42vw; margin: 0; font-size: 15px; line-height: 1.5; color: inherit; } .gl.on-dark:not(.past) #work-list > .how, .gl.on-dark:not(.past) #view-play .how { color: #fff; }
+  .gl.on-dark:not(.past) .works, .gl.on-dark:not(.past) #view-play .cards, .gl.on-dark:not(.past) .head { color: #fff; }
+  .gl .works .plate, .gl #view-play .pic { display: none; }
+  .gl .works a { padding: .5svh 0; } .gl .works li b { margin: 0; font-size: clamp(22px, 4.5svh, 50px); line-height: 1.2; letter-spacing: -.045em; font-weight: 800; }
+  .gl .works a > span:last-child { display: none; } .gl .works .on a > span:last-child { display: block; color: inherit; font-size: 17px; padding: 2px 0 6px; }
+  .gl .works li, .gl #view-play .cards li { opacity: .66; transition: opacity .25s, translate .35s cubic-bezier(.2, .8, .2, 1); } .gl .works .on, .gl #view-play .cards .on { opacity: 1; translate: 14px 0; } .gl .works a:hover b { text-decoration: none; }
+  .gl #view-play .cards li { padding: 1.6svh 0; } .gl #view-play .cards b { margin: 0; font-size: clamp(30px, 6.4svh, 64px); line-height: 1.18; letter-spacing: -.045em; font-weight: 800; } .gl #view-play .cards a > span:last-child { color: inherit; }
+  .gl #view-play .cards li > .links { display: none; } .gl #view-play .cards .on > .links { display: flex; }
+  .gl.on-dark:not(.past) #view-play .btn, .gl.on-dark:not(.past) .head .btn { background: #fff; color: var(--ink); }
+  .gl #work-list details { margin: 0; background: #fff; padding: 40px var(--side); border: 0; }
+  .gl .project { padding: 0; } .gl .project > :not(.head) { background: #fff; margin-top: 0 !important; padding-left: var(--side); padding-right: var(--side); }
+  .gl .head { min-height: 92svh; display: flex; align-items: center; padding: 76px 0 40px var(--side); } .gl .head > div { width: min(100%, 39vw - var(--side) * .5); min-width: 360px; }
+  .gl .head h1 { font-size: clamp(40px, 5vw, 84px); font-weight: 800; } .gl .head .crumb a { color: inherit; } .gl .head .links { margin-top: 24px; }
+  .gl .shots:has(> img:only-child) { display: none; } /* 무대에 이미 떠 있는 그림 */
+  .gl .project > .head + *, .gl .shots:has(> img:only-child) + * { padding-top: clamp(48px, 7vw, 96px); border-radius: 28px 28px 0 0; }
+  .gl .project > .story, .gl .project > .about-it, .gl .project > .next { padding-top: clamp(40px, 5vw, 72px); border: 0; }
+  .gl footer { margin-top: 0; padding-top: 80px; border: 0; }
+}
 
 /* 작업 목록 */
 #work-list, #view-play > section { padding-top: clamp(40px, 7vw, 88px) !important; }
