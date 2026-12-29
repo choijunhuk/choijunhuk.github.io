@@ -46,7 +46,7 @@ button:hover { background: #ebe7e8; }
 main > section, .project { padding: 0 var(--side); }
 
 /* 첫 화면: 이름 판과 그 위에서 도는 게임 */
-#stage { position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: 0; display: none; }
+#stage { position: fixed; inset: 0; width: 100vw; height: 100svh; z-index: 0; display: none; }
 #content, .top, footer { position: relative; z-index: 1; } .top { position: sticky; z-index: 10; }
 .hero { background: #e2e1e6; padding-top: 12px !important; padding-bottom: 14px !important; }
 .screen { width: 100%; max-width: max(320px, min(1080px, calc((100svh - 380px) * 2))); margin: 0 auto; touch-action: pan-y; cursor: ew-resize; }
@@ -85,12 +85,12 @@ main > section, .project { padding: 0 var(--side); }
 .plate img { position: absolute; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
 .cover img { inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .bleed img { left: 9%; top: 12%; width: 91%; height: 88%; object-fit: cover; object-position: 0 0; border-radius: 10px 0 0 0; }
-.whole img { left: 8%; top: 50%; width: 84%; height: auto; border-radius: 10px; translate: 0 -50%; }
+.whole img { left: 8%; top: 50%; width: 84%; height: auto; border-radius: 10px; transform: translateY(-50%); }
 .trio img { width: 47%; height: auto; border-radius: 12px; }
 .trio img:nth-child(1) { left: -9%; top: 34%; } .trio img:nth-child(3) { right: -9%; top: 34%; } .trio img:nth-child(2) { left: 23%; width: 54%; top: 15%; z-index: 1; outline: 8px solid var(--c); }
-a:hover > .cover img, a:hover > .whole img { transform: scale(1.03); } a:hover > .bleed img { transform: translate(-1.5%, -2%); }
+a:hover > .cover img, a:hover > .whole img { transform: translateY(-50%) scale(1.03); } a:hover > .bleed img { transform: translate(-1.5%, -2%); }
 a:hover > .trio img:nth-child(1) { transform: translate(5%, -3%); } a:hover > .trio img:nth-child(3) { transform: translate(-5%, -3%); }
-li:has(a[href="#last-login"]) .plate img { object-position: 0 50%; }
+.plate img[src*="lastlogin"] { object-position: 0 50%; }
 
 .arcade h2, .bio h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.035em; }
 .bio { margin-top: clamp(80px, 11vw, 144px); }
@@ -102,7 +102,7 @@ li:has(a[href="#last-login"]) .plate img { object-position: 0 50%; }
 @media screen {
 /* 3D 무대가 켜졌을 때: 배경도 여백도 한 가지로 통일한다 */
 .gl { --side: max(5vw, calc((100vw - 1480px) / 2)); --stage: #e2e1e6; }
-.gl #stage { display: block; } .gl body { background: #fff; } .gl:not(.gl-on) #stage { background: var(--stage); }
+.gl #stage { display: block; } .gl body { background: var(--stage); } .gl #view-portfolio, .gl #view-play { background: #fff; } .gl:not(.gl-on) #stage { background: var(--stage); }
 .gl:not(.past) .top, .gl:not(.past) .scrolled .top { background: none; border-color: transparent; background-clip: padding-box; } .gl:not(.past) .top nav a { color: var(--ink); }
 .gl.lifted:not(.past) .top { background: linear-gradient(var(--stage) 60%, transparent) padding-box !important; }
 .gl:not(.past) .top [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
@@ -123,14 +123,16 @@ html:not(.playing) .deck, .playing .hello { display: none; }
 }
 
 /* 넓은 화면에서는 목록과 작업 머리글도 같은 무대 위에 선다 */
-@media screen and (min-width: 900px) and (min-height: 600px) and (hover: hover) {
+@media screen and (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 9/10) and (hover: hover) {
   .gl .top { position: fixed; left: 0; right: 0; }
+  .gl #view-portfolio, .gl #view-play { background: none; }
   .gl #work-list, .gl #view-play > section { padding: 0 !important; position: relative; }
   .gl #work-list > h1, .gl #view-play h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gl #view-play .how { top: auto !important; bottom: 20px; }
   .gl #work-list > .how, .gl #view-play .how { position: absolute; left: var(--side); top: calc(100svh - 76px); width: calc(100vw - 2 * var(--side) - var(--wall) - 48px); margin: 0; font-size: 15px; line-height: 1.5; }
   .gl .works, .gl #view-play .cards { display: flex; flex-direction: column; justify-content: center; gap: 0; margin: 0; min-height: 100svh; padding: 70px 0 84px var(--side); width: calc(100vw - var(--side) - var(--wall) - 24px); }
   .gl .works .plate, .gl #view-play .pic { display: none; }
-  .gl .works a { padding: .55svh 0; } .gl .works li b { margin: 0; font-size: clamp(20px, min(4.5svh, 3vw), 50px); line-height: 1.2; letter-spacing: -.045em; font-weight: 800; }
+  .gl .works a, .gl #view-play .cards li > a { width: fit-content; max-width: 100%; } .gl .works a { padding: .55svh 0; } .gl .works li b { margin: 0; font-size: clamp(20px, min(4.5svh, 3vw), 50px); line-height: 1.2; letter-spacing: -.045em; font-weight: 800; }
   .gl #view-play .cards li > a { padding: 1.3svh 0; } .gl #view-play .cards b { margin: 0; font-size: clamp(28px, min(7svh, 4.4vw), 76px); line-height: 1.16; letter-spacing: -.05em; font-weight: 800; }
   .gl .works li b, .gl #view-play .cards li b { color: #7b767e; transition: color .15s; } .gl .works .on b, .gl #view-play .cards .on b { color: var(--ink); } .gl .works a:hover b { text-decoration: none; }
   /* 고른 것의 설명은 화면 바로 아래에 붙인다. 목록은 밀리지 않는다 */
@@ -142,7 +144,7 @@ html:not(.playing) .deck, .playing .hello { display: none; }
   .gl .project { padding: 0; } .gl .project > :not(.head) { background: #fff; margin-top: 0 !important; padding-left: var(--side); padding-right: var(--side); }
   .gl .head { min-height: 100svh; display: flex; align-items: center; padding: 60px 0 0 var(--side); } .gl .head > div { width: calc(100vw - 2 * var(--side) - var(--wall) - 48px); }
   .gl .head h1 { font-size: clamp(34px, 4.4vw, 76px); font-weight: 800; } .gl .head .lead { font-size: clamp(17px, 1.4vw, 21px); } .gl .head .links { margin-top: 24px; }
-  .gl .shots:has(> img:only-child) { display: none; } /* 무대에 이미 떠 있는 그림 */
+  .gl:not(.no-pic) .shots:has(> img:only-child) { position: absolute; width: 1px; height: 1px; padding: 0 !important; overflow: hidden; clip-path: inset(50%); } /* 무대에 이미 떠 있는 그림 */
   .gl .project > .head + *, .gl .shots:has(> img:only-child) + * { padding-top: clamp(48px, 7vw, 96px); border-radius: 28px 28px 0 0; }
   .gl #last-login .clip button { background: var(--ink); } .gl .runs i:not(.on) { background: #ece6e8; }
   .gl .project > .story, .gl .project > .about-it, .gl .project > .next { padding-top: clamp(40px, 5vw, 72px); border: 0; }
@@ -182,7 +184,7 @@ details p { color: var(--soft); font-size: 16px; }
 .crumb a:hover { color: var(--ink); }
 .project h1 { margin-top: 12px; }
 .lead { margin-top: 18px; font-size: clamp(18px, 2.1vw, 21px); line-height: 1.65; max-width: 34em; }
-.project > .links { margin-top: 24px; }
+.project .head .links { margin-top: 24px; }
 .project h1 { font-size: clamp(38px, 6vw, 72px); letter-spacing: -.045em; line-height: 1.12; }
 .shots { margin-top: 44px; display: grid; gap: clamp(10px, 1.6vw, 20px); background: var(--c); border-radius: 24px; padding: clamp(14px, 4.6vw, 56px); }
 .shots img, .shots video { width: 100%; border-radius: 12px; }
@@ -287,4 +289,4 @@ footer a span { display: block; font-size: 14px; color: var(--soft); } footer b 
 
 /* 게임 */
 .cards li > .links { margin-top: 12px; }
-#view-play .cards li:first-child { grid-column: 1 / -1; } #view-play .cards li:first-child .pic { aspect-ratio: 1080 / 470; }
+@media (min-width: 761px) { #view-play .cards li:first-child { grid-column: 1 / -1; } #view-play .cards li:first-child .pic { aspect-ratio: 1080 / 470; } }

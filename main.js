@@ -32,11 +32,12 @@ const seenAt = new Map(); let here = history.state?.k ?? 0, newest = here;
 if (history.state?.k === undefined) history.replaceState({ k: here }, "");
 addEventListener("hashchange", () => {
   const back = history.state?.k;
-  if (back === undefined) { here = ++newest; history.replaceState({ k: here }, ""); } else here = back;
+  if (back === undefined) { here = ++newest; history.replaceState({ k: here }, ""); } else { here = back; newest = Math.max(newest, back); }
   const y = back === undefined ? 0 : seenAt.get(back);
   route(false);
   if (y) scrollTo(0, y);
 });
+addEventListener("load", () => { history.scrollRestoration = "manual"; }); addEventListener("pagehide", () => { history.scrollRestoration = "auto"; }); // 새로 고침은 브라우저에게 맡긴다
 addEventListener("scroll", () => { seenAt.set(here, scrollY); document.body.classList.toggle("scrolled", scrollY > 4); }, { passive: true });
 projects.forEach((p) => { p.tabIndex = -1; });
 document.querySelector(".skip").addEventListener("click", (e) => { e.preventDefault(); $("content").focus(); });
@@ -119,7 +120,7 @@ route(true);
 /* ---------- 이름 벽돌깨기 ---------- */
 if (!window.NAME_ROM || typeof Chip8 === "undefined") { // 파일을 못 받아도 나머지 화면은 볼 수 있게
   document.documentElement.classList.remove("gl", "gl-wait");
-  $("screen").hidden = true; document.querySelector(".deck").hidden = true;
+  $("smash").hidden = true; $("screen").hidden = true; document.querySelector(".deck").hidden = true;
   return;
 }
 const play = window.play = {
@@ -130,7 +131,7 @@ const play = window.play = {
   get page() { return page; },
   get paused() { return paused; },
   get playing() { return !idle; },
-  flat() { play.gl = false; play.dead = true; document.documentElement.classList.remove("gl", "gl-wait", "gl-on", "past", "lifted"); $("stage").hidden = true; fit(); },
+  flat() { play.gl = false; play.dead = true; play.stop?.(); document.documentElement.classList.remove("gl", "gl-wait", "gl-on", "past", "lifted"); $("stage").hidden = true; fit(); },
 };
 const rom = Uint8Array.from(atob(window.NAME_ROM), (c) => c.charCodeAt(0));
 const PER_FRAME = 300; // 한 프레임(1/60초)에 실행할 명령 수
@@ -186,7 +187,7 @@ function draw(still) {
 function hud() {
   const n = vm.v[BLOCKS];
   if (n !== shown) { shown = n; $("left-count").textContent = n; }
-  if (n === 0 && !won) { won = true; if (!vm.v[DEMO]) say("다 부쉈습니다. 안녕하세요!"); aim = null; }
+  if (n === 0 && !won) { won = true; if (!vm.v[DEMO]) say("성공했습니다. 안녕하세요!"); aim = null; }
   else if (won && n > 0) { won = false; say(HOW); }
   else if (!won && !vm.v[DEMO] && n > 0 && !paused) say(PLAYING);
 }
@@ -197,7 +198,8 @@ function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(t - last, 100);
   last = t;
-  if (paused || idle || !visible || current !== "about") { beep(false); return; }
+  const live = !paused && !idle && visible && current === "about" && !document.hidden && !(play.gl && play.board === false);
+  voice(live); if (!live) { beep(false); return; }
   owed += dt;
   let ran = false;
   while (owed >= FRAME - 1) { frame(); owed = Math.max(0, owed - FRAME); ran = true; }
@@ -229,7 +231,7 @@ function hold(key, who, on) {
 const keyOf = { ArrowLeft: 4, a: 4, A: 4, ArrowRight: 6, d: 6, D: 6 };
 addEventListener("keydown", (e) => {
   const k = keyOf[e.key];
-  if (!k || e.ctrlKey || e.metaKey || e.altKey || current !== "about" || !visible || paused) return;
+  if (!k || idle || e.ctrlKey || e.metaKey || e.altKey || current !== "about" || !visible || paused) return;
   hold(k, e.code, true);
 });
 addEventListener("keyup", (e) => { const k = keyOf[e.key]; if (k) hold(k, e.code, false); });
@@ -239,7 +241,7 @@ for (const [id, k] of [["left", 4], ["right", 6]]) {
   b.addEventListener("pointerdown", (e) => { b.setPointerCapture(e.pointerId); hold(k, id, true); });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => hold(k, id, false));
   b.addEventListener("contextmenu", (e) => e.preventDefault());
-  b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") hold(k, id, true); });
+  b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); hold(k, id, true); } });
   b.addEventListener("keyup", () => hold(k, id, false));
   b.addEventListener("blur", () => hold(k, id, false));
   // 스크린리더처럼 click 만 보내는 입력
@@ -277,33 +279,31 @@ $("quit").addEventListener("click", () => { // 이름을 다시 세우고 첫 �
   setPaused(false); showPanel(false); idle = true; boot(); document.documentElement.classList.remove("playing"); $("smash").focus({ preventScroll: true });
 });
 
-/* 소리 */
-let audio, gain;
+/* 소리: 켜 두어도 게임이 멈춰 있거나 보이지 않으면 장치를 쉬게 한다 */
+let audio, gain, wantSound = false, sounding = false;
 $("sound").addEventListener("click", () => {
-  const on = audio?.state !== "running";
-  if (on && !audio) {
+  if (!audio) {
     try {
       audio = new AudioContext();
-      audio.onstatechange = soundLabel;
       gain = audio.createGain(); gain.gain.value = 0; gain.connect(audio.destination);
-      const o = audio.createOscillator(); o.type = "square"; o.frequency.value = 440; o.connect(gain); o.start();
-    } catch { say("이 브라우저에서는 소리를 낼 수 없습니다."); return; }
+      const o = audio.createOscillator(); o.type = "square"; o.frequency.value = 440; o.connect(gain); o.start(); sounding = true;
+    } catch { audio = null; say("이 브라우저에서는 소리를 낼 수 없습니다."); return; }
   }
-  (on ? audio.resume() : audio.suspend()).then(soundLabel).catch(() => say("이 브라우저에서는 소리를 낼 수 없습니다."));
+  wantSound = !wantSound;
+  if (wantSound) audio.resume().catch(() => {});
+  $("sound").classList.toggle("on", wantSound);
+  $("sound").textContent = wantSound ? "소리 끄기" : "소리 켜기";
 });
-function soundLabel() { // 버튼 글자는 실제 소리 상태를 따른다
-  const on = audio.state === "running";
-  $("sound").classList.toggle("on", on);
-  $("sound").textContent = on ? "소리 끄기" : "소리 켜기";
+function voice(live) {
+  const on = live && wantSound; if (!audio || on === sounding) return;
+  sounding = on;
+  if (on) audio.resume().catch(() => {});
+  else { gain.gain.cancelScheduledValues(audio.currentTime); gain.gain.value = 0; beeping = false; audio.suspend(); }
 }
-let muted = false; // 다른 탭으로 가면 소리를 끄고, 돌아오면 원래대로
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { beep(false); if (audio?.state === "running") { muted = true; audio.suspend(); } }
-  else if (muted) { muted = false; audio.resume(); }
-});
+document.addEventListener("visibilitychange", () => { if (document.hidden) voice(false); });
 addEventListener("pagehide", () => beep(false));
 let beeping = false;
-function beep(on) { if (gain && on !== beeping) { beeping = on; gain.gain.setTargetAtTime(on ? 0.04 : 0, audio.currentTime, 0.004); } }
+function beep(on) { if (gain && (on = on && wantSound) !== beeping) { beeping = on; gain.gain.setTargetAtTime(on ? 0.04 : 0, audio.currentTime, 0.004); } }
 
 /* 명령어 보기: 게임을 멈추고 한 명령씩 */
 const hex = (n, w) => n.toString(16).toUpperCase().padStart(w, "0");
@@ -354,7 +354,11 @@ requestAnimationFrame((t) => { last = t; loop(t); });
 
 /* 3D 무대: 준비되지 않거나 실패하면 평평한 화면으로 돌아간다 */
 if (document.documentElement.classList.contains("gl")) {
-  const late = setTimeout(() => play.flat(), 9000);
-  import("./stage.js").then(() => clearTimeout(late), () => play.flat());
+  const start = () => {
+    setTimeout(() => { if (!play.gl) document.documentElement.classList.remove("gl"); }, 2500); // 늦어지면 평평한 화면을 먼저 보여 준다
+    const late = setTimeout(() => { if (!play.gl) play.flat(); }, 20000);
+    import("./stage.js").then(() => clearTimeout(late), () => play.flat());
+  };
+  if (document.hidden) document.addEventListener("visibilitychange", start, { once: true }); else start(); // 뒤에 열린 탭은 볼 때 시작한다
 }
 })();

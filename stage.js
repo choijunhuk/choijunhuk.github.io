@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 
 const play = window.play, root = document.documentElement;
 if (play.dead) throw new Error("평평한 화면으로 이미 바뀜");
-const WIDE = matchMedia("(min-width: 900px) and (min-height: 600px) and (hover: hover)");
+const WIDE = matchMedia("(min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 9/10) and (hover: hover)");
 const steps = [...document.querySelectorAll("[data-step]")];
 const FOV = 30, DIST = 120, VH = 2 * DIST * Math.tan(FOV * Math.PI / 360);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -51,9 +51,9 @@ vec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step
 function patch(m, u, color) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + HEAD).replace("#include <begin_vertex>", "vec3 transformed = place();");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + HEAD).replace("#include <begin_vertex>", color ? "vec3 transformed = spot;" : "vec3 transformed = place();");
     if (!color) return;
-    s.vertexShader = s.vertexShader.replace("#include <beginnormal_vertex>", "place(); vec3 objectNormal = vX * vFace.x + vY * vFace.y + vZ * vFace.z;");
+    s.vertexShader = s.vertexShader.replace("#include <beginnormal_vertex>", "vec3 spot = place(); vec3 objectNormal = vX * vFace.x + vY * vFace.y + vZ * vFace.z;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + FRAG)
       .replace("#include <map_fragment>", /* glsl */`
         bool second = vE > .5; float kind = second ? uK.y : uK.x;
@@ -78,7 +78,7 @@ function patch(m, u, color) {
 
 /* ---------- 무대 ---------- */
 const canvas = document.getElementById("stage");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 10, 400);
@@ -142,13 +142,13 @@ for (const a of document.querySelectorAll(".project")) pages[a.id] = make({ page
 for (const [name, sel] of [["portfolio", ".works > li"], ["play", "#view-play .cards > li"]]) document.querySelectorAll(sel).forEach((li, k) => {
   const p = pages[li.querySelector("a").hash?.slice(1)], t = S.find((s) => s.el.querySelector?.("a")?.getAttribute("href") === li.querySelector("a").getAttribute("href"));
   lists[name].push(make({ list: true, el: li, img: p?.img ?? t?.img ?? li.querySelector("img").getAttribute("src") }));
-  const pick = () => { active[name] = k; mark(name); }; li.addEventListener("pointerenter", pick); li.addEventListener("focusin", pick);
+  let wait; const pick = () => { active[name] = k; mark(name); }; li.addEventListener("pointerenter", () => { wait = setTimeout(pick, 70); }); li.addEventListener("pointerleave", () => clearTimeout(wait)); li.addEventListener("focusin", pick);
 });
 function mark(name) { lists[name].forEach((s, k) => s.el.classList.toggle("on", k === active[name])); }
 mark("portfolio"); mark("play");
 const tries = {};
 function pic(url) {
-  if (!pics.has(url)) { const e = { tex: null, cover: new THREE.Vector2(1, 1) }; pics.set(url, e); loader.load(url, (t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; const q = t.image.width / t.image.height / 1.6; e.cover.set(q > 1 ? 1 / q : 1, q > 1 ? 1 : q); e.tex = t; dirty = true; }, undefined, () => { if ((tries[url] = (tries[url] ?? 0) + 1) < 4) setTimeout(() => pics.delete(url), 3000 * tries[url]); }); }
+  if (!pics.has(url)) { const e = { tex: null, cover: new THREE.Vector2(1, 1) }; pics.set(url, e); loader.load(url, (t) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; const q = t.image.width / t.image.height / 1.6; e.cover.set(q > 1 ? 1 / q : 1, q > 1 ? 1 : q); e.tex = t; dirty = true; }, undefined, () => { if ((tries[url] = (tries[url] ?? 0) + 1) < 4) setTimeout(() => pics.delete(url), 3000 * tries[url]); else root.classList.add("no-pic"); }); }
   return pics.get(url);
 }
 function load(s) { if (s && !s.kind) s.pic = pic(s.img); }
@@ -166,13 +166,16 @@ function pose(s) {
     const side = Math.max(.05, (W - 1480) / 2 / W), w = tall ? VW * .9 : wall(), k = w / U.uI.value.x, ky = w / 1.6 / U.uI.value.y;
     eul.set(0, 0, 0); pos.set(tall ? 0 : VW * (.5 - side) - w * .5, tall ? VH * .19 : 0, 0); sc.set(k, ky, Math.min(k, ky));
   }
-  pos.y += lift * VH;
+  pos.y += (s.kind && free ? Math.min(scrollY, S[0].top) / H : lift) * VH; // 첫 화면이 화면보다 길면 이름도 같이 올라간다
   return s.m.compose(pos, quat.setFromEuler(eul), sc);
 }
 function layout() {
-  const w = innerWidth, h = canvas.clientHeight || innerHeight; if (!w || !h) return;
+  const w = innerWidth, h = canvas.clientHeight || innerHeight; if (!w || !h || play.dead) return;
+  const turned = W && (w < h) !== (W < H), here = f;
   if (w !== W || h !== H) { W = w; H = h; aspect = w / h; VW = VH * aspect; camera.aspect = aspect; camera.position.z = DIST; camera.updateProjectionMatrix(); renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); build(aspect); }
   if (play.view === "about") { S[0].top = Math.max(0, S[0].el.offsetHeight - h); const r = tour.getBoundingClientRect(), n = S.length - 1; for (let i = 1; i <= n; i++) S[i].top = r.top + scrollY + (r.height - h) * (i - 1) / (n - 1); }
+  for (const k in pages) pages[k].h = pages[k].el.offsetHeight;
+  if (turned && free && here > .5) { f = here; scrollTo(0, S[Math.round(here)].top); } // 폰을 돌려도 보던 작업에 머문다
   dirty = true;
   // 화면 아래에 붙는 설명의 자리
   if (tiles) { const w = wall(); root.style.setProperty("--wall", `${(w / VW * 100).toFixed(2)}vw`); root.style.setProperty("--under", `${(50 + w / 1.6 / VH * 50).toFixed(2)}svh`); }
@@ -206,27 +209,40 @@ function direct(dt) {
     free = true; const i = Math.min(Math.floor(f), S.length - 2); from = S[i]; to = S[i + 1]; p = clamp((f - i - .2) / .6); return true;
   }
   if (free) { free = false; if (p < .5) to = from; from = to; p = 1; }
-  if (to !== t && p >= 1) { from = to; to = t; p = 0; }
-  p = Math.min(1, p + dt * (to === t ? (from.kind || to.kind ? .85 : 1.25) : 4));
+  if (to !== t && (p >= 1 || t.page)) { if (p >= .5) from = to; to = t; p = 0; }
+  p = Math.min(1, p + dt * (to === t ? (from.kind || to.kind ? .85 : 1.25) : 5));
   return true;
 }
 function board3d(dt) {
+  const held = play.paused, real = held ? 0 : dt; if (held) dt = 1; // 멈춘 동안에는 기계 상태만 그대로 보여 준다
   const vm = play.vm, bx = vm.v[3], by = vm.v[4], alive = by < 32;
   let changed = 0;
   for (let k = 0; k < 2048; k++) {
     const x = k & 63, y = k >> 6, v = y < 27 && vm.px[k] && !(x === bx && y === by) ? 1 : 0;
-    if (v !== want[k]) { if (!v && !fresh && changed++ < 40) { burst(x - 31.5, 15.5 - y); if (changed < 3) ripple(x - 31.5, 15.5 - y, 1.5); } want[k] = v; }
+    if (v !== want[k]) { if (!v && !fresh && !held && changed++ < 40) { burst(x - 31.5, 15.5 - y); if (changed < 3) ripple(x - 31.5, 15.5 - y, 1.5); } want[k] = v; }
     px[k] += (v - px[k]) * Math.min(1, dt * (v ? 9 : 16));
   }
   fresh = false; chip.needsUpdate = true;
   o.set(bx - 31.5, 15.5 - by, 2); if (bs.distanceTo(o) > 14) bs.copy(o); else bs.lerp(o, 1 - Math.exp(-dt * 26)); ball.position.copy(bs); ball.position.z = 1.9; ball.visible = alive;
   bat.position.x += (vm.v[2] - 28 - bat.position.x) * (1 - Math.exp(-dt * 30)); bat.position.y = 15.5 - 29.5; bat.position.z = 1.4;
-  for (let i = 0; i < BITS; i++) { const c = chunk[i]; if (c.life <= 0) continue; c.life = Math.min(c.life, play.playing ? 9 : .5) - dt; c.v.z -= 62 * dt; c.v.y -= 10 * dt; c.p.addScaledVector(c.v, dt); c.r.addScaledVector(c.w, dt); if (c.p.z < .6 && c.v.z < 0) { c.p.z = .6; c.v.z *= -.42; c.v.x *= .7; c.v.y *= .7; c.w.multiplyScalar(.6); }
+  for (let i = 0; i < BITS; i++) { const c = chunk[i]; if (c.life <= 0 || !real) continue; c.life = Math.min(c.life, play.playing ? 9 : .5) - dt; c.v.z -= 62 * dt; c.v.y -= 10 * dt; c.p.addScaledVector(c.v, dt); c.r.addScaledVector(c.w, dt); if (c.p.z < .6 && c.v.z < 0) { c.p.z = .6; c.v.z *= -.42; c.v.x *= .7; c.v.y *= .7; c.w.multiplyScalar(.6); }
     if (c.life <= 0) bits.setMatrixAt(i, none); else { tmp.position.copy(c.p); tmp.rotation.set(c.r.x, c.r.y, c.r.z); tmp.scale.setScalar(c.s * Math.min(1, c.life * 2)); tmp.updateMatrix(); bits.setMatrixAt(i, tmp.matrix); } }
   bits.instanceMatrix.needsUpdate = true;
 }
-let page = "", still = "", drawn = 0;
-function stop() { for (const s of S) s.el.removeAttribute("style"); watch.disconnect(); canvas.style.visibility = "hidden"; }
+let page = "", still = "", drawn = 0, busy = false;
+function open() { // 첫 그림이 준비되면 평평한 화면에서 넘어온다. 이미 읽고 있었다면 그대로 둔다
+  ready = true;
+  if (!root.classList.contains("gl")) { if (scrollY > 60) return play.flat(); root.classList.add("gl"); requestAnimationFrame(layout); }
+  play.gl = true; root.classList.remove("gl-wait"); root.classList.add("gl-on");
+}
+const off = new AbortController(); let stopped = false;
+function stop() {
+  if (stopped) return; stopped = true; off.abort(); watch.disconnect();
+  for (const s of S) s.el.removeAttribute("style");
+  for (const e of pics.values()) e.tex?.dispose();
+  scene.environment?.dispose(); tiles?.geometry.dispose(); renderer.dispose(); canvas.style.visibility = "hidden"; delete window.stage;
+}
+play.stop = stop;
 function render(t) {
   if (play.dead) return stop();
   requestAnimationFrame(render);
@@ -234,32 +250,32 @@ function render(t) {
   const dt = Math.min((t - last) / 1000 || 0, .05); last = t;
   const show = !!W && !document.hidden && direct(dt); if (show !== on) { on = show; canvas.style.visibility = on ? "" : "hidden"; }
   const about = play.view === "about", end = S[S.length - 1].top; lift = Math.max(0, about ? scrollY - end : scrollY) / H;
-  root.classList.toggle("lifted", lift > .01);
-  root.classList.toggle("past", !on || (about ? scrollY > end + H * .85 : scrollY > (pages[play.page]?.el.offsetHeight ?? H) - 90));
-  if (!on) { if (!ready) { ready = true; play.gl = true; root.classList.remove("gl-wait"); root.classList.add("gl-on"); } return; }
+  root.classList.toggle("lifted", lift > .01 || about && scrollY > 8);
+  root.classList.toggle("past", !on || (about ? scrollY > end + H * .85 : scrollY > (pages[play.page]?.h || H) - 90));
+  if (!on) { if (!ready) open(); return; }
   const a = from, b = to;
   load(a); load(b); if (free) load(S[b.i + 1]); else lists[play.view]?.forEach(load);
   if (!play.paused) U.uT.value += dt; U.uP.value = p; U.uK.value.set(a.kind, b.kind);
   U.uMA.value.copy(pose(a)); U.uMB.value.copy(pose(b));
   U.uTA.value = a.pic?.tex ?? blank; U.uTB.value = b.pic?.tex ?? blank; if (a.pic) U.uCA.value.copy(a.pic.cover); if (b.pic) U.uCB.value.copy(b.pic.cover);
-  const q = a === S[0] ? p : b === S[0] ? 1 - p : 1; board.visible = q < .9; shownBall += ((play.playing && q < .02 ? 1 : 0) - shownBall) * (1 - Math.exp(-dt * 9));
+  const q = a === S[0] ? p : b === S[0] ? 1 - p : 1; board.visible = play.board = q < .9; shownBall += ((play.playing && q < .02 ? 1 : 0) - shownBall) * (1 - Math.exp(-dt * 9));
   if (board.visible) { board.matrix.copy(S[0].m); board3d(dt); const s = shownBall < .01 ? 0 : shownBall; ball.scale.setScalar(s); bat.scale.setScalar(s); ball.visible &&= s > 0; bat.visible = s > 0; }
   { // 화면 뒤에 깔리는 그림자
     const q = (a.kind ? 0 : 1 - p) + (b.kind ? 0 : p), e = clamp(q * 2 - 1); drop.visible = e > .001; drop.material.uniforms.uO.value = e * .34;
     const w = b.kind ? a : b; w.m.decompose(drop.position, drop.quaternion, sc); const g = sc.x * U.uI.value.x; drop.scale.set(g * 1.3, g / 1.6 * 1.42, 1); drop.position.y -= g * .05; drop.position.z = -14; }
   root.style.setProperty("--hero", (free ? clamp(1 - (scrollY - S[0].top) / H * 2.6) : 1).toFixed(3));
-  if (about) for (const s of S) if (s.i) { const d = s.i - f, k = clamp(1.15 - Math.abs(d) * 2.5); s.el.style.opacity = k.toFixed(3); s.el.style.translate = `0 ${(d * 90).toFixed(1)}px`; s.el.style.pointerEvents = k > .5 ? "auto" : "none"; }
+  if (about) for (const s of S) if (s.i) { const d = s.i - f, k = clamp((.5 - Math.abs(d)) * 7); s.el.style.opacity = k.toFixed(3); s.el.style.translate = `0 ${(d * 60).toFixed(1)}px`; s.el.style.pointerEvents = k > .5 ? "auto" : "none"; }
   // 움직이는 것이 없으면 다시 그리지 않는다
-  const now = [f, p, a.pic?.tex?.id, b.pic?.tex?.id, lift, W, H, a.img, b.img, a.kind, b.kind, shownBall.toFixed(3)].join();
-  const alive = board.visible && play.playing && !play.paused || px.some((v, k) => Math.abs(v - want[k]) > .002);
-  if (alive || dirty || now !== still || !ready || chunk.some((c) => c.life > 0) && board.visible) { renderer.render(scene, camera); drawn++; } still = now; dirty = false;
-  if (!ready) { ready = true; play.gl = true; root.classList.remove("gl-wait"); root.classList.add("gl-on"); }
+  const now = [f, p, play.paused && board.visible && play.vm.v.join("."), scrollY < S[0].top && scrollY, a.pic?.tex?.id, b.pic?.tex?.id, lift, W, H, a.img, b.img, a.kind, b.kind, shownBall.toFixed(3)].join();
+  const alive = board.visible && (play.playing && !play.paused || px.some((v, k) => Math.abs(v - want[k]) > .002));
+  if (alive || dirty || now !== still || !ready || chunk.some((c) => c.life > 0) && board.visible && !play.paused) { renderer.render(scene, camera); drawn++; busy = true; } else busy = false; still = now; dirty = false;
+  if (!ready) open();
   // 느린 기기에서는 해상도부터, 그다음 그림자를 줄인다
-  if (++frames > 40 && !lock) { slow += dt > .026 ? 1 : -.4; slow = Math.max(0, slow); if (slow > 24) { slow = 0; frames = 0; if (ratio > 1) { ratio = Math.max(1, ratio - .5); renderer.setPixelRatio(ratio); } else if (sun.castShadow) { sun.castShadow = false; } else if (ratio > .7) { ratio = .7; renderer.setPixelRatio(ratio); } } }
+  if (busy && ++frames > 40 && !lock) { slow += dt > .026 ? 1 : -.4; slow = Math.max(0, slow); if (slow > 24) { slow = 0; frames = 0; dirty = true; if (ratio > 1) { ratio = Math.max(1, ratio - .5); renderer.setPixelRatio(ratio); } else if (sun.castShadow) { sun.castShadow = false; } else if (ratio > .7) { ratio = .7; renderer.setPixelRatio(ratio); } } }
 }
 for (const s of S) if (s.i) s.el.addEventListener("focusin", () => { if (!play.dead && Math.abs(f - s.i) > .3) scrollTo(0, s.top); });
 const lock = new URLSearchParams(location.search).get("q") === "high";
 canvas.addEventListener("webglcontextlost", () => play.flat());
-addEventListener("resize", layout); addEventListener("load", layout); addEventListener("hashchange", () => requestAnimationFrame(layout)); const watch = new ResizeObserver(layout); watch.observe(document.getElementById("view-about"));
-layout(); f = target(); if (play.view === "about") { from = S[0]; to = S[1]; } else { free = false; } await renderer.compileAsync(scene, camera); if (!play.dead) requestAnimationFrame(render);
-window.stage = { S, U, get f() { return f; }, get p() { return p; }, get drawn() { return drawn; }, set f(v) { f = v; }, renderer };
+addEventListener("resize", layout, { signal: off.signal }); addEventListener("load", layout, { signal: off.signal }); const watch = new ResizeObserver(layout); watch.observe(document.getElementById("view-about"));
+layout(); f = target(); if (play.view === "about") { from = S[0]; to = S[1]; } else { free = false; } await renderer.compileAsync(scene, camera); if (play.dead) stop(); else requestAnimationFrame(render);
+if (!play.dead) window.stage = { S, U, get f() { return f; }, get p() { return p; }, get drawn() { return drawn; }, set f(v) { f = v; }, renderer };
