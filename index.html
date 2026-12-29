@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>최준혁</title>
-<meta name="claude:search" content="개인 소개 사이트이자 포트폴리오. 첫 화면에서 이름 글자를 부수는 CHIP-8 벽돌깨기를 직접 할 수 있고, 게임·네트워크 시뮬레이터·에뮬레이터 같은 프로젝트와 연락처를 볼 수 있다. 흰 바탕의 단정한 디자인.">
+<meta name="claude:search" content="개인 소개 사이트이자 포트폴리오. 첫 화면에서 3D 블록으로 세운 이름을 공으로 부술 수 있고, 스크롤하면 블록들이 흩어졌다가 프로젝트 화면으로 다시 맞춰진다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Rust로 에뮬레이터를, TypeScript로 게임을 만드는 최준혁의 소개와 포트폴리오.">
 <meta property="og:type" content="website">
@@ -15,9 +15,15 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23161314' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23ffffff' d='M1 1h2v2H1zM4 1h3v1H4zM1 4h1v1H1z'/%3E%3Cpath fill='%23e0245e' d='M2 6h4v1H2z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
+<script>
+// 3D 무대를 쓸 수 있을 때만 자리를 비워 둔다. 못 쓰면 평평한 화면이 그대로 남는다.
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !matchMedia("print").matches && window.WebGL2RenderingContext) { document.documentElement.classList.add("gl", "gl-wait"); }
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <noscript><style>[hidden]{display:block!important}#all{display:none!important}</style></noscript>
 </head>
 <body>
+<canvas id="stage" aria-hidden="true"></canvas>
 <a class="skip" href="#content">본문으로 건너뛰기</a>
 <header class="top">
   <a class="me" href="#about">최준혁</a>
@@ -31,8 +37,13 @@
 <div id="content" tabindex="-1">
 
 <main id="view-about">
-  <section class="hero" id="hero" aria-label="이름 벽돌깨기">
-    <div class="screen"><canvas id="lcd" width="1024" height="512" role="img" aria-label="최준혁이라는 글자를 공으로 부수는 벽돌깨기 게임. 좌우 화살표 키로 조종합니다."></canvas></div>
+  <section class="hero" id="hero" data-step="name" data-bg="#d9d8de" data-fg="ink" aria-label="이름 벽돌깨기">
+    <div class="screen" id="screen"><canvas id="lcd" width="1024" height="512" role="img" aria-label="최준혁이라는 글자를 공으로 부수는 벽돌깨기 게임. 좌우 화살표 키로 조종합니다."></canvas></div>
+    <div class="hello">
+      <h1><span class="sr">최준혁, </span>게임과 도구를 만듭니다</h1>
+      <div><p>광운대학교 컴퓨터정보공학부 1학년이고, 컴퓨터 학술동아리 COM's의 회장입니다.</p>
+      <p class="links"><a class="btn" href="#portfolio">작업 보기</a><a href="#play">게임 하기</a></p></div>
+    </div>
     <div class="deck">
       <div class="pads">
         <button id="left" type="button" aria-label="왼쪽으로 이동"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M5 1h1v6H5V6H4V5H3V3h1V2h1z"/></svg></button>
@@ -48,6 +59,7 @@
       </div>
     </div>
     <div id="debug" class="debug" hidden>
+      <p class="hint">이름 판에서는 1970년대 가상 컴퓨터 CHIP-8용 680바이트 게임이 실제로 돌아갑니다. 제 에뮬레이터 <a href="#chip8">chip8-rs</a>로도 할 수 있습니다.</p>
       <ol id="ops" aria-label="지금 실행할 명령과 다음 명령"></ol>
       <div>
         <dl id="regs"></dl>
@@ -57,33 +69,20 @@
         </div>
       </div>
     </div>
-    <p class="hint">1970년대 가상 컴퓨터 CHIP-8에서 돌아가는 680바이트짜리 프로그램입니다. 제 에뮬레이터 <a href="#chip8">chip8-rs</a>에서도 똑같이 돌아가고, 거의 다 부수면 인사가 나옵니다.</p>
-  </section>
-  <section class="hello">
-    <h1><span class="sr">최준혁, </span>게임과 도구를 만듭니다</h1>
-    <div><p>광운대학교 컴퓨터정보공학부 1학년이고, 컴퓨터 학술동아리 COM's의 회장입니다.</p>
-    <p class="links"><a class="btn" href="#portfolio">작업 보기</a><a href="#play">게임 하기</a></p></div>
   </section>
 
-  <section class="picks">
-    <h2 class="sr">대표 작업</h2>
-    <ul class="rows">
-      <li><a href="#phonemote"><span class="plate trio" style="--c:#ffd8ad"><img src="img/phonemote-kart.webp" alt="" loading="lazy"><img src="img/phonemote-party.webp" alt="" loading="lazy"><img src="img/phonemote-brawl.webp" alt="" loading="lazy"></span><span class="say"><b>PhoneMote</b><span>폰을 휘두르고 기울여 PC 화면 속 게임을 합니다. 앱을 깔지 않고 QR만 찍으면 최대 10명이 함께 합니다.</span></span></a></li>
-      <li><a href="#coms"><span class="plate bleed" style="--c:#1b1547"><img src="img/coms.webp" alt="" loading="lazy"></span><span class="say"><b>COM's 사이트</b><span>신입 지원부터 공지, 해커톤 채점까지 동아리가 매일 쓰는 사이트입니다. 부원이 쓴 코드를 안전하게 실행하는 부분을 맡았습니다.</span></span></a></li>
-      <li><a href="#last-login"><span class="plate cover" style="--c:#121115"><img src="img/lastlogin.webp" alt="" loading="lazy"></span><span class="say"><b>마지막 로그인</b><span>고인의 메일과 사진, 휴대폰 백업을 조사하는 추리 게임입니다. 알아낸 것을 누구에게 건네느냐에 따라 결말이 달라집니다.</span></span></a></li>
-    </ul>
-    <p class="more"><a href="#portfolio">작업 10개 모두 보기</a></p>
-  </section>
-
-  <section class="arcade">
-    <h2>바로 할 수 있는 게임</h2>
-    <ul class="strip">
-      <li><a href="https://choijunhuk.github.io/one-beat/"><span class="pic"><img src="img/beat.webp" alt="" loading="lazy"></span><b>한 박자</b><span>공격 버튼이 없는 던전 전술 게임. 적이 적을 베게 하세요</span></a></li>
-      <li><a href="https://choijunhuk.github.io/all-liars/"><span class="pic"><img src="img/liars.webp" alt="" loading="lazy"></span><b>모두 거짓말</b><span>용의자 전원이 거짓말만 하는 추리 퍼즐</span></a></li>
-      <li><a href="https://choijunhuk.github.io/lighthouse-keeper/"><span class="pic"><img src="img/lighthouse.webp" alt="" loading="lazy"></span><b>등대지기</b><span>불빛 하나로 폭풍 속 배들을 항구까지 이끄세요</span></a></li>
-      <li><a href="https://choijunhuk.github.io/yesterday-me/"><span class="pic"><img src="img/yesterday.webp" alt="" loading="lazy"></span><b>어제의 나</b><span>어제의 내가 문을 열어 주는 시간 퍼즐, 15판</span></a></li>
+  <section class="tour" aria-label="대표 작업과 게임">
+    <ul>
+      <li data-step="phonemote" data-img="img/phonemote-party.webp" data-video="video/phonemote.mp4" data-bg="#ffc58a" data-fg="ink"><a href="#phonemote"><img src="img/phonemote-party.webp" alt="" loading="lazy"><span class="say"><b>PhoneMote</b><span>폰을 휘두르고 기울여 PC 화면 속 게임을 합니다. 앱을 깔지 않고 QR만 찍으면 최대 10명이 함께 합니다.</span><span class="btn">자세히</span></span></a></li>
+      <li data-step="coms" data-img="img/coms.webp" data-bg="#2a1f7a" data-fg="light"><a href="#coms"><img src="img/coms.webp" alt="" loading="lazy"><span class="say"><b>COM's 사이트</b><span>신입 지원부터 공지, 해커톤 채점까지 동아리가 매일 쓰는 사이트입니다. 부원이 쓴 코드를 안전하게 실행하는 부분을 맡았습니다.</span><span class="btn">자세히</span></span></a></li>
+      <li data-step="last-login" data-img="img/lastlogin-play.webp" data-video="video/lastlogin.mp4" data-bg="#2b2420" data-fg="light"><a href="#last-login"><img src="img/lastlogin-play.webp" alt="" loading="lazy"><span class="say"><b>마지막 로그인</b><span>고인의 메일과 사진, 휴대폰 백업을 조사하는 추리 게임입니다. 알아낸 것을 누구에게 건네느냐에 따라 결말이 달라집니다.</span><span class="btn">자세히</span></span></a></li>
+      <li data-step="one-beat" data-img="img/beat.webp" data-bg="#6b3fa0" data-fg="light"><a href="https://choijunhuk.github.io/one-beat/"><img src="img/beat.webp" alt="" loading="lazy"><span class="say"><b>한 박자</b><span>공격 버튼이 없는 던전 전술 게임입니다. 적의 다음 수를 읽고 비켜서서 적이 적을 베게 만드세요.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="all-liars" data-img="img/liars.webp" data-bg="#8c3b22" data-fg="light"><a href="https://choijunhuk.github.io/all-liars/"><img src="img/liars.webp" alt="" loading="lazy"><span class="say"><b>모두 거짓말</b><span>용의자 전원이 거짓말만 합니다. 거짓말끼리 맞대어 범인을 찾는 추리 퍼즐입니다.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="lighthouse-keeper" data-img="img/lighthouse.webp" data-bg="#1c4f9c" data-fg="light"><a href="https://choijunhuk.github.io/lighthouse-keeper/"><img src="img/lighthouse.webp" alt="" loading="lazy"><span class="say"><b>등대지기</b><span>배들은 불빛만 따라옵니다. 폭풍 속에서 등대 불빛 하나로 배를 항구까지 이끄세요.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="yesterday-me" data-img="img/yesterday.webp" data-bg="#e7a9c4" data-fg="ink"><a href="https://choijunhuk.github.io/yesterday-me/"><img src="img/yesterday.webp" alt="" loading="lazy"><span class="say"><b>어제의 나</b><span>어제의 내가 문을 열어 주는 사이에 오늘의 내가 지나갑니다. 하루를 겹쳐 푸는 시간 퍼즐 15판입니다.</span><span class="btn">플레이</span></span></a></li>
     </ul>
   </section>
+  <div data-step="end" data-bg="#ffffff" data-fg="ink" class="end" aria-hidden="true"></div>
 
   <section class="bio">
     <h2>소개</h2>

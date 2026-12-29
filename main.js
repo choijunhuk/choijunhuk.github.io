@@ -104,6 +104,13 @@ $("copy").addEventListener("click", async () => {
 });
 
 /* ---------- 이름 벽돌깨기 ---------- */
+const play = window.play = {
+  gl: false,
+  get vm() { return vm; },
+  get view() { return current; },
+  get paused() { return paused; },
+  flat() { play.gl = false; document.documentElement.classList.remove("gl", "gl-wait", "gl-on", "on-dark"); $("stage").hidden = true; fit(); },
+};
 const rom = Uint8Array.from(atob(window.NAME_ROM), (c) => c.charCodeAt(0));
 const PER_FRAME = 300; // 한 프레임(1/60초)에 실행할 명령 수
 const PAD = 2, BLOCKS = 7, DEMO = 8; // ROM이 쓰는 레지스터 번호
@@ -140,15 +147,16 @@ function frame() {
 }
 
 function draw(still) {
+  if (play.gl) return;
   const s = cv.width / 64, gap = Math.max(1, Math.round(s / 14));
-  g.fillStyle = "#161314";
+  g.fillStyle = "#d9d8de";
   g.fillRect(0, 0, cv.width, cv.height);
   for (let k = 0; k < 2048; k++) {
     glow[k] = vm.px[k] ? 1 : still ? 0 : glow[k] * 0.62; // 옛 브라운관처럼 잔상을 남긴다
     if (glow[k] < 0.06) { glow[k] = 0; continue; }
     const x = k & 63, y = k >> 6;
     g.globalAlpha = glow[k];
-    g.fillStyle = y > 27 ? "#ff3d70" : "#ffffff"; // 오락실 기계의 색 셀로판처럼 아래쪽만 색을 입힌다
+    g.fillStyle = y > 27 ? "#161314" : "#e0245e";
     g.fillRect(x * s, y * s, s - gap, s - gap);
   }
   g.globalAlpha = 1;
@@ -180,7 +188,7 @@ function fit() {
   const dpr = devicePixelRatio || 1;
   cv.style.width = "";
   const s = Math.max(2, Math.floor(cv.clientWidth * dpr / 64));
-  if (!cv.clientWidth) return;
+  if (play.gl || !cv.clientWidth) return;
   cv.style.width = s * 64 / dpr + "px";
   if (cv.width !== s * 64) { cv.width = s * 64; cv.height = s * 32; }
   draw(true);
@@ -215,26 +223,28 @@ for (const [id, k] of [["left", 4], ["right", 6]]) {
   // 스크린리더처럼 click 만 보내는 입력
   b.addEventListener("click", (e) => { if (e.detail === 0 && !held[k].size) { hold(k, id, true); setTimeout(() => hold(k, id, false), 60); } });
 }
+const pad = $("screen"); // 3D 무대가 켜지면 캔버스 대신 이 빈칸이 손가락을 받는다
 const steer = (e) => {
   const r = cv.getBoundingClientRect();
-  aim = Math.max(0, Math.min(56, Math.round((e.clientX - r.left) / r.width * 64 - 4)));
+  const x = play.gl && play.toChip ? play.toChip(e) : (e.clientX - r.left) / r.width * 64;
+  aim = Math.max(0, Math.min(56, Math.round(x - 4)));
 };
 // 마우스는 한 번 누르면 계속 따라가고, 손가락은 옆으로 끄는 동안만 따라간다 (세로는 페이지 스크롤)
 let touchAt = null;
-cv.addEventListener("pointerdown", (e) => {
+pad.addEventListener("pointerdown", (e) => {
   if (paused) return;
   if (e.pointerType === "mouse") { wake(); steer(e); }
   else touchAt = { x: e.clientX, y: e.clientY };
 });
-cv.addEventListener("pointermove", (e) => {
+pad.addEventListener("pointermove", (e) => {
   if (e.pointerType === "mouse") { if (aim !== null) steer(e); return; }
   if (!touchAt || paused) return;
   const dx = Math.abs(e.clientX - touchAt.x), dy = Math.abs(e.clientY - touchAt.y);
   if (aim === null && (dx < 6 || dx < dy)) return;
-  if (aim === null) { wake(); cv.setPointerCapture(e.pointerId); }
+  if (aim === null) { wake(); pad.setPointerCapture(e.pointerId); }
   steer(e);
 });
-for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, (e) => {
+for (const ev of ["pointerup", "pointercancel"]) pad.addEventListener(ev, (e) => {
   if (e.pointerType === "mouse") return;
   if (ev === "pointerup" && touchAt && idle) wake(); // 톡 누르면 시작
   touchAt = null;
@@ -279,7 +289,7 @@ function debug() {
 $("inspect").addEventListener("click", () => {
   const open = $("debug").hidden;
   showPanel(open);
-  if (open) { setPaused(true); say(STEPPING); }
+  if (open) { setPaused(true); say(STEPPING); $("debug").scrollIntoView({ block: "end", behavior: "smooth" }); }
 });
 function showPanel(open) {
   $("debug").hidden = !open;
@@ -306,10 +316,16 @@ function steps(n) {
 $("step").addEventListener("click", () => steps(1));
 $("stepf").addEventListener("click", () => steps(PER_FRAME - spent));
 
-new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; }).observe(cv);
+new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; }).observe($("hero"));
 route(true);
 boot();
 new ResizeObserver(() => requestAnimationFrame(fit)).observe(cv.parentElement);
 addEventListener("resize", fit);
 requestAnimationFrame((t) => { last = t; loop(t); });
+
+/* 3D 무대: 준비되지 않거나 실패하면 평평한 화면으로 돌아간다 */
+if (document.documentElement.classList.contains("gl")) {
+  const late = setTimeout(() => play.flat(), 9000);
+  import("./stage.js").then(() => clearTimeout(late), () => play.flat());
+}
 }
