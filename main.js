@@ -141,6 +141,8 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let shown = -1;
 let vm, spent = 0, paused = false, idle = true, aim = null, won = false, visible = true;
 const held = { 4: new Set(), 6: new Set() };
+const down = new Set(); // 지금 정말 눌려 있는 것 (held 는 뗀 뒤에도 잠깐 남는다)
+let holding = 0, way = 0; // 한 번 누른 채로 같은 쪽으로 몇 프레임째 가고 있는지
 const glow = new Float32Array(64 * 32);
 
 const STOPPED = "멈췄습니다.";
@@ -164,6 +166,10 @@ function frame() {
   const p = vm.v[PAD];
   vm.keys[4] = held[4].size > 0 || (aim !== null && p > aim + 1);
   vm.keys[6] = held[6].size > 0 || (aim !== null && p + 1 < aim);
+  // 톡 누르면 조금씩, 계속 누르거나 마우스·손가락이 멀리 있으면 두 배로 움직인다
+  const to = Math.sign(held[6].size) - Math.sign(held[4].size);
+  holding = to && to === way && down.size ? holding + 1 : 0; way = to;
+  vm.keys[5] = holding > 9 || (aim !== null && Math.abs(p - aim) > 3);
   vm.tick();
   for (let k = 0; k < PER_FRAME; k++) vm.step();
 }
@@ -225,8 +231,8 @@ function hold(key, who, on) {
   if (paused) on = false;
   const id = key + who;
   clearTimeout(releasing.get(id));
-  if (on) { wake(); aim = null; held[key].add(who); }
-  else releasing.set(id, setTimeout(() => held[key].delete(who), 60)); // 톡 누른 것도 게임이 한 번은 읽게
+  if (on) { wake(); aim = null; held[key].add(who); if (!down.has(id)) { down.add(id); holding = 0; } }
+  else down.delete(id), releasing.set(id, setTimeout(() => held[key].delete(who), 60)); // 톡 누른 것도 게임이 한 번은 읽게
 }
 const keyOf = { ArrowLeft: 4, a: 4, A: 4, ArrowRight: 6, d: 6, D: 6 };
 addEventListener("keydown", (e) => {
@@ -235,11 +241,11 @@ addEventListener("keydown", (e) => {
   hold(k, e.code, true);
 });
 addEventListener("keyup", (e) => { const k = keyOf[e.key]; if (k) hold(k, e.code, false); });
-addEventListener("blur", () => { held[4].clear(); held[6].clear(); });
+addEventListener("blur", () => { held[4].clear(); held[6].clear(); down.clear(); });
 for (const [id, k] of [["left", 4], ["right", 6]]) {
   const b = $(id);
-  b.addEventListener("pointerdown", (e) => { b.setPointerCapture(e.pointerId); hold(k, id, true); });
-  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => hold(k, id, false));
+  b.addEventListener("pointerdown", (e) => { b.setPointerCapture(e.pointerId); hold(k, id + e.pointerId, true); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, (e) => hold(k, id + e.pointerId, false));
   b.addEventListener("contextmenu", (e) => e.preventDefault());
   b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); hold(k, id, true); } });
   b.addEventListener("keyup", () => hold(k, id, false));
@@ -258,19 +264,19 @@ let touchAt = null;
 pad.addEventListener("pointerdown", (e) => {
   if (paused) return;
   if (e.pointerType === "mouse") { wake(); steer(e); }
-  else touchAt = { x: e.clientX, y: e.clientY };
+  else if (!touchAt) { touchAt = { id: e.pointerId, x: e.clientX, y: e.clientY }; aim = null; } // 먼저 닿은 손가락만 따라간다
 });
 pad.addEventListener("pointermove", (e) => {
   if (e.pointerType === "mouse") { if (aim !== null) steer(e); return; }
-  if (!touchAt || paused) return;
+  if (touchAt?.id !== e.pointerId || paused) return;
   const dx = Math.abs(e.clientX - touchAt.x), dy = Math.abs(e.clientY - touchAt.y);
   if (aim === null && (dx < 6 || dx < dy)) return;
   if (aim === null) { wake(); pad.setPointerCapture(e.pointerId); }
   steer(e);
 });
 for (const ev of ["pointerup", "pointercancel"]) pad.addEventListener(ev, (e) => {
-  if (e.pointerType === "mouse") return;
-  if (ev === "pointerup" && touchAt && idle) wake(); // 톡 누르면 시작
+  if (touchAt?.id !== e.pointerId) return;
+  if (ev === "pointerup" && idle) wake(); // 톡 누르면 시작
   touchAt = null;
   setTimeout(() => { if (!touchAt) aim = null; }, 60); // 빠르게 튕긴 것도 한 번은 읽게
 });
@@ -329,7 +335,7 @@ function showPanel(open) {
 function setPaused(on) {
   paused = on;
   $("pause").textContent = on || idle ? "계속하기" : "멈추기";
-  if (on) { held[4].clear(); held[6].clear(); vm.keys.fill(false); aim = null; say(STOPPED); debug(); }
+  if (on) { held[4].clear(); held[6].clear(); down.clear(); vm.keys.fill(false); aim = null; say(STOPPED); debug(); }
   else { showPanel(false); say(vm.v[DEMO] ? HOW : PLAYING); }
 }
 $("pause").addEventListener("click", () => {

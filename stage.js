@@ -190,7 +190,7 @@ function onBoard(x, y, m) { // 화면 좌표를 기울어진 판 위의 칸으�
 play.toChip = (e) => onBoard(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2, S[0].m)[0] + 32;
 
 /* ---------- 그리기 ---------- */
-let f = 0, last = 0, slow = 0, frames = 0, fresh = true, on = true, ready = false; const bs = new THREE.Vector3(0, 0, 0), BG = new THREE.Color("#e2e1e6"); scene.background = BG; U.uBg.value.set(226 / 255, 225 / 255, 230 / 255); let shownBall = 0;
+let f = 0, last = 0, slow = 0, frames = 0, fresh = true, on = true, ready = false; const bs = new THREE.Vector3(0, 0, 0), seen = new THREE.Vector3(), BG = new THREE.Color("#e2e1e6"); scene.background = BG; U.uBg.value.set(226 / 255, 225 / 255, 230 / 255); let shownBall = 0;
 function target() {
   const y = scrollY; let i = 0; while (i < S.length - 2 && y >= S[i + 1].top) i++;
   return i + clamp((y - S[i].top) / Math.max(1, S[i + 1].top - S[i].top));
@@ -213,6 +213,7 @@ function direct(dt) {
   p = Math.min(1, p + dt * (to === t ? (from.kind || to.kind ? .85 : 1.25) : 5));
   return true;
 }
+let pace = 0;
 function board3d(dt) {
   const held = play.paused, real = held ? 0 : dt; if (held) dt = 1; // 멈춘 동안에는 기계 상태만 그대로 보여 준다
   const vm = play.vm, bx = vm.v[3], by = vm.v[4], alive = by < 32;
@@ -223,7 +224,8 @@ function board3d(dt) {
     px[k] += (v - px[k]) * Math.min(1, dt * (v ? 9 : 16));
   }
   fresh = false; chip.needsUpdate = true;
-  o.set(bx - 31.5, 15.5 - by, 2); if (bs.distanceTo(o) > 14) bs.copy(o); else bs.lerp(o, 1 - Math.exp(-dt * 26)); ball.position.copy(bs); ball.position.z = 1.9; ball.visible = alive;
+  o.set(bx - 31.5, 15.5 - by, 2); if (!o.equals(seen)) { seen.copy(o); pace = bs.distanceTo(o) * 60 / (vm.v[13] || 2); } // 다음 걸음까지 쉬는 프레임 수(VD)에 딱 맞춰 따라가서 막대에 닿는 순간이 어긋나지 않게
+  const gap = bs.distanceTo(o); if (gap > 5 || gap <= pace * dt) bs.copy(o); else bs.lerp(o, pace * dt / gap); ball.position.copy(bs); ball.position.z = 1.9; ball.visible = alive;
   bat.position.x += (vm.v[2] - 28 - bat.position.x) * (1 - Math.exp(-dt * 30)); bat.position.y = 15.5 - 29.5; bat.position.z = 1.4;
   for (let i = 0; i < BITS; i++) { const c = chunk[i]; if (c.life <= 0 || !real) continue; c.life = Math.min(c.life, play.playing ? 9 : .5) - dt; c.v.z -= 62 * dt; c.v.y -= 10 * dt; c.p.addScaledVector(c.v, dt); c.r.addScaledVector(c.w, dt); if (c.p.z < .6 && c.v.z < 0) { c.p.z = .6; c.v.z *= -.42; c.v.x *= .7; c.v.y *= .7; c.w.multiplyScalar(.6); }
     if (c.life <= 0) bits.setMatrixAt(i, none); else { tmp.position.copy(c.p); tmp.rotation.set(c.r.x, c.r.y, c.r.z); tmp.scale.setScalar(c.s * Math.min(1, c.life * 2)); tmp.updateMatrix(); bits.setMatrixAt(i, tmp.matrix); } }

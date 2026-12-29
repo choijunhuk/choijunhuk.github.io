@@ -23,7 +23,7 @@ python3 -m http.server 8000   # http://localhost:8000
 | `video/` | 플레이 영상. 보일 때만 재생된다 |
 | `rom/build.py` | 게임의 어셈블리 소스 겸 어셈블러. 고친 뒤 실행하면 `rom/name.ch8`과 `rom.js`가 새로 생깁니다 |
 
-chip8-rs에서 같은 게임을 하려면 (Q/E 키로 조종):
+chip8-rs에서 같은 게임을 하려면 (Q/E 키로 조종, W를 같이 누르면 두 배로 빠르게):
 
 ```sh
 cargo run --release -- name.ch8 --quirks modern --clock 18000

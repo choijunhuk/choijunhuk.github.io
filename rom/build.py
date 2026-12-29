@@ -77,6 +77,9 @@ hello, _ = bitmap([AN, NYEONG], 6, 11)
 
 # V2 패들x  V3 공x  V4 공y  V5 dx  V6 dy  V7 남은 블록  V8 데모  V9 데모 타격수
 # 옆에서 맞은 블록은 뚫고 지나가고(movex), 위아래로 맞으면 튕긴다(movey). 다섯 개 이하로 남으면 끝난다  VB 데모 겨냥
+# VA 1이면 눕는 각도(막대 끝 두 칸에 맞았을 때, 옆으로 두 칸씩)  VD 한 걸음에 쉬는 프레임 수(절반을 깨면 2와 1을 번갈아 1.3배로 빨라진다)
+# VE 놓친 뒤 쉬는 걸음 수. 그동안 공은 막대 위에 얹혀 같이 움직인다
+# 키 4 왼쪽, 6 오른쪽, 5를 같이 누르면 막대가 두 배로 움직인다
 SRC = f"""
 start:  V8 = 1
         VB = 4
@@ -85,13 +88,25 @@ start:  V8 = 1
         V4 = 27
         V5 = 1
         V6 = 255
+        VA = 0
+        VD = 2
+        VE = 0
         call build
 loop:   V0 = DT
         skip V0 == 0
         jmp loop
-        V0 = 2
-        DT = V0
+        V0 = 54
+        V0 -= V7
+        skip VF == 0
+        call fast
+        skip VF == 1
+        VD = 2
+        DT = VD
         call input
+        skip VE == 0
+        jmp rest
+        call movex
+        skip VA == 0
         call movex
         call movey
         V0 = 5
@@ -132,15 +147,20 @@ pad:    I = bar
         ret
 
 input:  call pad
-        VC = 4
+        call move
+        VC = 5
+        skip !key VC
+        call move
+        skip V8 == 0
+        call auto
+        jmp pad
+move:   VC = 4
         skip !key VC
         call left
         VC = 6
         skip !key VC
         call right
-        skip V8 == 0
-        call auto
-        jmp pad
+        ret
 left:   skip V8 == 0
         call take
         VC = 254
@@ -162,8 +182,11 @@ again:  V3 = V2
         V3 += 4
         V4 = 27
         V6 = 255
+        VA = 0
+        VE = 0
         jmp build
 auto:   call aim
+        call aim
 aim:    V0 = V3
         V0 -= VB
         skip VF != 0
@@ -229,6 +252,15 @@ floor:  V6 = 255
         V1 -= V0
         skip VF != 0
         jmp miss
+        VA = 0
+        skip V0 != 0
+        VA = 1
+        skip V0 != 1
+        VA = 1
+        skip V0 != 6
+        VA = 1
+        skip V0 != 7
+        VA = 1
         V1 = 2
         V1 -= V0
         skip VF == 0
@@ -238,17 +270,25 @@ floor:  V6 = 255
         V1 -= V0
         skip VF == 0
         V5 = 1
-        VB = rnd 7
+        VB = rnd 3
+        VB += 2
         V0 = 2
         ST = V0
         ret
-miss:   V0 = 12
+miss:   VA = 0
+        V0 = 12
         ST = V0
         V3 = V2
         V3 += 4
-        V0 = 45
-        DT = V0
+        VE = 22
         ret
+rest:   VE += 255
+        I = dot
+        draw V3 V4 1
+        V3 = V2
+        V3 += 4
+        draw V3 V4 1
+        jmp loop
 hit:    draw V3 V4 1
         VC = 254
         V0 = V3
@@ -275,6 +315,11 @@ hold:   V0 = DT
         skip V0 == 0
         jmp hold
         jmp start
+fast:   V0 = 3
+        V0 -= VD
+        VD = V0
+        VF = 1
+        ret
 dot:    db 128
 bar:    db 255
 block:  db 192 192
