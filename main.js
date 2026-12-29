@@ -107,7 +107,7 @@ const kinds = {
 };
 // [월, 저장소, 종류]
 const repos = [
-  [12, "yesterday-me", "game"], [12, "all-liars", "game"], [12, "lighthouse-keeper", "game"], [12, "one-beat", "game"],
+  [12, "long-shadow", "game"], [12, "yesterday-me", "game"], [12, "all-liars", "game"], [12, "lighthouse-keeper", "game"], [12, "one-beat", "game"],
   [12, "Kitweft", "tool"], [12, "zombie-survival", "game"], [12, "last-login-play", "game"], [12, "last-curtain-call", "game"],
   [11, "subscription_app", "app"], [11, "dalkak", "app"], [11, "last-login-demo", "game"], [11, "c-codingtest-practice", "web"], [11, "jujeom-booth", "web"], [11, "pocket-console", "app"], [11, "phone-pc-control", "app"], [11, "galaxy-camera-control", "app"], [11, "packet-trail", "game"],
   [10, "history-heroes", "game"], [10, "magic-survival-lab", "game"], [10, "memory-forge-rpg", "game"], [10, "coms-companion", "app"],
@@ -169,14 +169,45 @@ $("copy").addEventListener("click", async () => {
 
 route(true);
 
-/* ---------- 첫 화면의 PhoneMote: 정지 그림을 먼저 보여 주고, 준비되면 진짜 게임으로 바꾼다 ---------- */
-const party = $("party");
-function start() {
-  if (calm.matches || navigator.connection?.saveData || !window.WebGL2RenderingContext || !HTMLScriptElement.supports?.("importmap")) return;
-  import("./party/party.js").then(({ mount }) => mount(party, { base: "party/", background: null })).then((demo) => {
-    party.classList.add("live"); $("how").textContent = matchMedia("(hover: none)").matches ? "판 위를 눌러 보세요" : "판 위로 마우스를 움직여 보세요";
-    calm.addEventListener?.("change", () => { if (calm.matches) { demo.destroy(); party.classList.remove("live"); } });
-  }).catch(() => {}); // 실패하면 정지 그림이 남는다
+/* ---------- 살아 있는 장면: 정지 그림을 먼저 보여 주고, 가까워지면 진짜로 바꾼다 ---------- */
+const lively = !navigator.connection?.saveData && window.WebGL2RenderingContext && HTMLScriptElement.supports?.("importmap");
+const touch = matchMedia("(pointer: coarse)").matches;
+function live(host, open, ready = () => {}) {
+  let demo = null, busy = false, near = false;
+  const stop = () => { demo?.destroy(); demo = null; host.classList.remove("live"); ready(null); };
+  const go = () => {
+    if (!near || demo || busy || calm.matches || !lively) return;
+    busy = true;
+    open(host).then((d) => { busy = false; demo = d; if (calm.matches || !near) return stop(); host.classList.add("live"); ready(d); }).catch(() => {}); // 실패하면 정지 그림이 남는다
+  };
+  new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) go(); else if (demo && touch) stop(); }, { rootMargin: "70% 0px" }).observe(host); // 폰은 화면에서 멀어지면 메모리를 돌려준다
+  calm.addEventListener?.("change", () => (calm.matches ? demo && stop() : go()));
 }
-if (current === "about") (window.requestIdleCallback ?? setTimeout)(start); else addEventListener("hashchange", function on() { if (current === "about") { removeEventListener("hashchange", on); start(); } });
+live($("party"), (h) => import("./party/party.js").then((x) => x.mount(h, { base: "party/", background: null })), (d) => {
+  $("how").textContent = !d ? "폰을 휘둘러서 하는 파티 게임" : touch ? "판 위를 눌러 보세요" : "판 위로 마우스를 움직여 보세요";
+});
+live($("dungeon"), (h) => import("./dungeon/dungeon.js").then((x) => x.mount(h, { base: "dungeon/", background: null })));
+live($("island"), (h) => import("./island/island.js").then((x) => x.mount(h, { base: "island/", background: null })));
+
+/* NetLab: 저장소의 시뮬레이션 엔진을 그대로 돌린다 (net/net.js) */
+let net = null, arped = false, again = 0;
+const line = $("net-line"), stamp = (ms) => { const t = document.createElement("time"); t.textContent = ms.toFixed(1) + "ms"; return t; };
+const see = new IntersectionObserver(([e]) => { net?.run(e.isIntersecting); if (e.isIntersecting && net && !net.used) { net.used = true; setTimeout(() => net?.ping(), 700); } }, { threshold: 0.35 });
+live($("net"), (h) => import("./net/net.js").then((x) => document.fonts.ready.then(() => x.mount(h, {
+  onEvent(e, ms) {
+    if (e.kind === "arp") arped = true;
+    if (e.done) line.textContent = arped ? `응답까지 ${ms.toFixed(1)}ms. 주소를 먼저 묻느라 오래 걸렸습니다.` : `응답까지 ${ms.toFixed(1)}ms. 이번에는 주소를 알고 있어서 바로 갔습니다.`;
+    else if (e.fail) line.textContent = "응답이 없습니다. 라우터 다음 선이 빠져 있습니다.";
+    else line.replaceChildren(stamp(ms), ` ${e.from}에서 ${e.to}로  ${e.kind === "arp" ? `“${e.text}”` : `${e.text === "핑" ? "핑" : "핑 응답"}, TTL ${e.ttl}`}`);
+  },
+  onState(s) {
+    $("net-ping").disabled = s.playing; $("net-plug").textContent = s.cut ? "선 꽂기" : "선 뽑기";
+    if (s.playing) return; if (arped && !s.cut && !again) again = setTimeout(() => { arped = false; net?.ping(); }, 2200); else arped = false;
+  },
+}))), (d) => {
+  net = d; arped = false; clearTimeout(again); again = 0; $("net-ui").hidden = !d; see.disconnect();
+  if (d) { line.textContent = "PC1에서 서버1로 핑을 보냅니다."; see.observe($("net")); }
+});
+$("net-ping").addEventListener("click", () => { clearTimeout(again); again = 1; arped = false; net?.ping(); });
+$("net-plug").addEventListener("click", () => { clearTimeout(again); again = 1; net.plug(net.cut); if (!net.playing) { arped = false; net.ping(); } });
 })();

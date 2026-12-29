@@ -19,7 +19,10 @@ python3 -m http.server 8000   # http://localhost:8000
 | `index.html` | 글과 링크 전부. 작업마다 바탕색 `--bg`와 글자색 `--fg`를 하나씩 정합니다 |
 | `style.css` | 배치. 색은 거의 모두 위 두 값에서 만듭니다 |
 | `main.js` | 화면 전환, 스크롤에 따라 이어지는 바탕색(OKLab), 저장소 목록(`repos`) |
-| `party/` | 첫 화면의 게임. [PhoneMote](https://github.com/choijunhuk/phonemote)의 폭탄 돌리기 규칙, 봇, 장면을 한 파일로 묶은 것 |
+| `party/` | 첫 화면의 게임. [PhoneMote](https://github.com/choijunhuk/phonemote)의 폭탄 돌리기 규칙, 봇, 장면을 묶은 것 |
+| `net/` | NetLab 화면. [NetLab](https://github.com/choijunhuk/netlab)의 시뮬레이션 엔진이 계산한 패킷을 3D 장비 위에 그립니다 |
+| `dungeon/`, `island/` | 한 박자와 어제의 나의 짧은 장면. 모델은 [KayKit](https://kaylousberg.com)(CC0) |
+| `shared/` | 세 장면이 함께 쓰는 코드. three.js의 GLTFLoader와 meshoptimizer(모두 MIT)가 들어 있습니다 |
 | `video/` | 플레이 영상. 보일 때만 재생됩니다 |
 
-움직임 줄이기를 켰거나, 데이터 절약 중이거나, WebGL2가 없으면 첫 화면은 같은 구도의 정지 그림으로 남습니다.
+움직임 줄이기를 켰거나, 데이터 절약 중이거나, WebGL2가 없으면 움직이는 장면은 모두 같은 구도의 정지 그림으로 남습니다.

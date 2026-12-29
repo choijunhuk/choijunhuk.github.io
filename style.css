@@ -60,12 +60,14 @@ button:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 .model.lab img { width: min(94%, 1240px); max-height: none; } .shots .free { width: min(100%, 1180px); margin: 0 auto; border-radius: 0; }
 .art { margin-top: -8vw !important; z-index: -1; } .sea { margin-top: -1.5vw !important; z-index: -1; } .desk { margin-top: -11vw !important; } .sea img { transform: scaleX(-1); object-position: 50% 30%; } .desk img { object-position: 78% 60%; }
 
-/* 세 가지 배치: 위에 제목(기본), 아래에 제목(low), 옆에 제목(split) */
+.low .night img { object-position: 50% 0; -webkit-mask: linear-gradient(transparent, #000 14%, #000 60%, #0004 88%, transparent); mask: linear-gradient(transparent, #000 14%, #000 60%, #0004 88%, transparent); }
+/* 아래에 제목을 두는 배치(low)와 살아 있는 장면 */
 .low { grid-template-rows: minmax(0, 1fr) auto; padding-top: 0; } .low .say { grid-row: 2; padding-bottom: clamp(36px, 7svh, 84px); } .low figure { position: absolute; inset: 0; margin: 0 !important; } .low figure img { height: 100%; -webkit-mask: linear-gradient(transparent, #000 22%, #000 56%, #0003 86%, transparent); mask: linear-gradient(transparent, #000 22%, #000 56%, #0003 86%, transparent); }
-@media (min-width: 900px) {
-  .split { grid-template: none / minmax(0, 30fr) minmax(0, 70fr); align-items: center; padding-top: 64px; } .split .say { display: block; z-index: 1; } .split .say h2 { font-size: clamp(56px, 7.8vw, 150px); } .split .say p { margin-top: 26px; max-width: 13em; } .split .say .links { margin-top: 22px; }
-  .split figure { margin: 0 calc(-1 * var(--side)) 0 0; } .split figure img { width: auto; max-width: none; height: min(82svh, 62vw); border-radius: 8px 0 0 8px; margin: 0; }
-}
+.desk-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding: 0 0 clamp(20px, 4svh, 44px); } .desk-line[hidden] { display: none; }
+#net-line { font-size: clamp(17px, 1.35vw, 21px); font-weight: 600; min-height: 1.6em; font-variant-numeric: tabular-nums; } #net-line time { display: inline-block; min-width: 4.6em; }
+.isle { margin-top: clamp(8px, 2svh, 24px) !important; }
+@media (max-width: 899px) { .scene:not(.hero, .low) { min-height: 0; padding-bottom: 4svh; } .net .party { height: min(140vw, 60svh); } .isle { height: 62vw; min-height: 0 !important; } #net-line { min-height: 3.2em; } #net-line time { display: block; } #dungeon { height: 80vw; } .low .night img { object-position: 31% 0; } }
+@media (min-width: 900px) { #dungeon, #island { height: min(82svh, 62vw); } }
 
 .bio { padding: 0 var(--side) clamp(72px, 10vw, 150px); color: var(--fg); }
 .bio h2 { font-size: clamp(40px, 6.6vw, 112px); }
