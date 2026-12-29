@@ -93,8 +93,8 @@ li:has(a[href="#last-login"]) .plate img { object-position: 0 50%; }
 
 .arcade { margin-top: clamp(80px, 11vw, 144px); }
 .arcade h2, .bio h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.035em; }
-.strip { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.strip a { text-decoration: none; display: block; } .strip b { display: block; margin-top: 12px; font-weight: 600; } .strip a:hover b { text-decoration: underline; text-underline-offset: 5px; }
+.strip { margin-top: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 20px; } .strip a > span:last-child { display: block; color: var(--soft); }
+.strip a { text-decoration: none; display: block; } .strip b { display: block; margin-top: 14px; font-weight: 600; font-size: 20px; } .strip a:hover b { text-decoration: underline; text-underline-offset: 5px; }
 
 .bio { margin-top: clamp(80px, 11vw, 144px); }
 .bio dl { margin-top: 24px; }
@@ -203,7 +203,7 @@ footer a span { display: block; font-size: 14px; color: var(--soft); } footer b 
   .works { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 14px; } .works li, .works .third { grid-column: span 1; } .works .full, .works .full + li, .works .full + li + li, .works li:nth-child(4) { grid-column: 1 / -1; }
   .works .full .plate { aspect-ratio: 4 / 3; } .works .plate, .works .third .plate { aspect-ratio: 1; } .works li:nth-child(-n+4) .plate { aspect-ratio: 4 / 3; } .works li:nth-child(n+5) b { font-size: 17px; margin-top: 10px; } .works li:nth-child(n+5) a > span:last-child { font-size: 15px; line-height: 1.5; }
   .trio img { width: 62%; } .trio img:nth-child(2) { left: 9%; width: 82%; top: 27%; } .trio img:nth-child(1) { left: -8%; top: 6%; } .trio img:nth-child(3) { right: -8%; top: auto; bottom: 5%; }
-  .strip { gap: 10px; } .strip b { font-size: 15px; margin-top: 8px; } .strip .pic { border-radius: 10px; aspect-ratio: 1; }
+  .strip { gap: 22px 12px; } .strip b { font-size: 17px; margin-top: 8px; } .strip a > span:last-child { font-size: 15px; line-height: 1.5; } .strip .pic { border-radius: 12px; aspect-ratio: 4 / 3; } #view-play .cards li:first-child .pic { aspect-ratio: 16 / 10; }
   footer ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mail { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) {
@@ -239,3 +239,4 @@ footer a span { display: block; font-size: 14px; color: var(--soft); } footer b 
 
 /* 게임 */
 .cards li > .links { margin-top: 12px; }
+#view-play .cards li:first-child { grid-column: 1 / -1; } #view-play .cards li:first-child .pic { aspect-ratio: 1080 / 470; }

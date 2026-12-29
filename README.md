@@ -10,7 +10,7 @@ python3 -m http.server 8000   # http://localhost:8000
 |---|---|
 | `/` | 소개. 첫 화면은 이름을 부수는 CHIP-8 벽돌깨기 |
 | `/#portfolio` | 작업 목록. `/#phonemote`처럼 작업 하나를 바로 열 수도 있습니다 |
-| `/#play` | 게임 링크 모음. 게임은 각자 레포에 있다: `one-beat`, `lighthouse-keeper`, `all-liars` |
+| `/#play` | 게임 링크 모음. 게임은 각자 레포에 있다: `one-beat`, `all-liars`, `lighthouse-keeper`, `yesterday-me` |
 
 작업 화면에서 인쇄(Ctrl+P)하면 모든 작업이 담긴 PDF로 저장할 수 있습니다.
 
