@@ -170,7 +170,7 @@ function frame() {
 function draw(still) {
   if (play.gl) return;
   const s = cv.width / 64, gap = Math.max(1, Math.round(s / 14));
-  g.fillStyle = "#d9d8de";
+  g.fillStyle = "#e2e1e6";
   g.fillRect(0, 0, cv.width, cv.height);
   for (let k = 0; k < 2048; k++) {
     glow[k] = vm.px[k] ? 1 : still ? 0 : glow[k] * 0.62; // 옛 브라운관처럼 잔상을 남긴다

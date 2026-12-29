@@ -19,6 +19,7 @@
 // 3D 무대를 쓸 수 있을 때만 자리를 비워 둔다. 못 쓰면 평평한 화면이 그대로 남는다.
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGL2RenderingContext && CSS.supports("height", "1svh") && CSS.supports("selector(:has(*))")) {
   document.documentElement.classList.add("gl", "gl-wait");
+  for (const href of ["https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "stage.js"]) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href, crossOrigin: "" })); // 미리 받아 두기
   setTimeout(() => { if (!window.play) document.documentElement.classList.remove("gl", "gl-wait"); }, 9000);
 }
 </script>
@@ -80,9 +81,9 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGL2Rend
       <li data-step="phonemote" data-img="img/phonemote-wall.webp"><a href="#phonemote"><img src="img/phonemote-party.webp" alt="" loading="lazy"><span class="say"><b>PhoneMote</b><span>폰을 휘두르고 기울여 PC 화면 속 게임을 합니다. 앱을 깔지 않고 QR만 찍으면 최대 10명이 함께 합니다.</span><span class="btn">자세히</span></span></a></li>
       <li data-step="coms" data-img="img/coms.webp"><a href="#coms"><img src="img/coms.webp" alt="" loading="lazy"><span class="say"><b>COM's 사이트</b><span>신입 지원부터 공지, 해커톤 채점까지 동아리가 매일 쓰는 사이트입니다. 부원이 쓴 코드를 안전하게 실행하는 부분을 맡았습니다.</span><span class="btn">자세히</span></span></a></li>
       <li data-step="last-login" data-img="img/lastlogin-play.webp"><a href="#last-login"><img src="img/lastlogin-play.webp" alt="" loading="lazy"><span class="say"><b>마지막 로그인</b><span>고인의 메일과 사진, 휴대폰 백업을 조사하는 추리 게임입니다. 알아낸 것을 누구에게 건네느냐에 따라 결말이 달라집니다.</span><span class="btn">자세히</span></span></a></li>
-      <li data-step="one-beat" data-img="img/beat.webp"><a href="https://choijunhuk.github.io/one-beat/"><img src="img/beat.webp" alt="" loading="lazy"><span class="say"><b>한 박자</b><span>공격 버튼이 없는 던전 전술 게임입니다. 적의 다음 수를 읽고 비켜서서 적이 적을 베게 만드세요.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="one-beat" data-img="img/beat.webp"><a href="https://choijunhuk.github.io/one-beat/"><img src="img/beat.webp" alt="" loading="lazy"><span class="say"><b>한 박자</b><span>공격 버튼이 없는 던전 전술 게임입니다. 적의 다음 수를 읽고 비켜서서 적이 적을 베게 하세요. 방 일곱 개를 지나면 왕이 기다립니다.</span><span class="btn">플레이</span></span></a></li>
       <li data-step="all-liars" data-img="img/liars.webp"><a href="https://choijunhuk.github.io/all-liars/"><img src="img/liars.webp" alt="" loading="lazy"><span class="say"><b>모두 거짓말</b><span>용의자 전원이 거짓말만 합니다. 거짓말끼리 맞대어 범인을 찾습니다. 사건 12개와 날마다 바뀌는 사건이 있습니다.</span><span class="btn">플레이</span></span></a></li>
-      <li data-step="lighthouse-keeper" data-img="img/lighthouse.webp"><a href="https://choijunhuk.github.io/lighthouse-keeper/"><img src="img/lighthouse.webp" alt="" loading="lazy"><span class="say"><b>등대지기</b><span>배들은 불빛만 따라옵니다. 폭풍 속에서 등대 불빛 하나로 배를 항구까지 이끄세요.</span><span class="btn">플레이</span></span></a></li>
+      <li data-step="lighthouse-keeper" data-img="img/lighthouse.webp"><a href="https://choijunhuk.github.io/lighthouse-keeper/"><img src="img/lighthouse.webp" alt="" loading="lazy"><span class="say"><b>등대지기</b><span>배들은 불빛만 따라옵니다. 등대 불빛 하나로 이레 밤 동안 배를 항구까지 이끄세요.</span><span class="btn">플레이</span></span></a></li>
       <li data-step="yesterday-me" data-img="img/yesterday.webp"><a href="https://choijunhuk.github.io/yesterday-me/"><img src="img/yesterday.webp" alt="" loading="lazy"><span class="say"><b>어제의 나</b><span>어제의 내가 문을 열어 주는 사이에 오늘의 내가 지나갑니다. 하루를 겹쳐 푸는 시간 퍼즐 24판입니다.</span><span class="btn">플레이</span></span></a></li>
     </ul>
   </section>
