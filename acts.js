@@ -64,7 +64,7 @@ export function phonemote(w) {
 
 /* ---------- COM's ---------- */
 export function coms(w) {
-  const g = new T.Group(), k0 = new Kit(); const first = picture("img/coms-home.webp"), lap = laptop(g, k0, 6.4, 4, first, { at: [2.4, 0, -2] }), VIEW = [0, "map", "judge", "ctf", "judge", "judge", "judge", "judge", "lab", 0], ROOM = [0, 0, 0, 0, 1, 2, 3, 4, 6, 0], TELL = { 1: ["JOIN  STUDY", "DUES  HACKATHON"], 2: ["ONLINE JUDGE", "706 PROBLEMS"], 3: ["CTF", "468 PROBLEMS"], 9: ["BACKUP > DEPLOY", "ROLLBACK READY"] }; let pics = null, face = first;
+  const g = new T.Group(), k0 = new Kit(); const first = picture("img/coms-home.webp"), lap = laptop(g, k0, 6.4, 4, first, { at: [2.4, 0, -2] }), VIEW = [0, "map", "judge", "ctf", "judge", "judge", "judge", "lab", 0], ROOM = [0, 0, 0, 0, 1, 2, 4, 6, 0], TELL = { 1: ["JOIN  STUDY", "DUES  HACKATHON"], 2: ["ONLINE JUDGE", "706 PROBLEMS"], 3: ["CTF", "468 PROBLEMS"], 8: ["BACKUP > DEPLOY", "ROLLBACK READY"] }; let pics = null, face = first;
   // 아두이노, 브레드보드, LCD
   const b = new T.Group(); b.position.set(-3.1, 0, 1.2); b.rotation.y = 5 * D; b.scale.setScalar(1.12); g.add(b); const q = new Kit(), teal = "#0c8790";
   q.box(3.5, .1, 2.7, { c: teal, r: .36, rad: .04, at: [0, .14, 0] }); for (const [x, z] of [[-1.5, -1.1], [1.5, -1.1], [-1.5, 1.1], [1.5, 1.1]]) q.cyl(.1, .1, .14, { c: "#d9b45f", m: 1, r: .3, at: [x, 0, z] });
@@ -105,7 +105,6 @@ export function coms(w) {
     if (k <= 0 || k === 6) lump(.1, .68, .1);
     if (k === 1) { const q = go(c, .5, 1.5), h = Math.sin(q * Math.PI); lump(lerp(-2.7, 0, q), lerp(.75, .68, q) + h * 2.5, lerp(-2.4, 0, q), .95, .5 + q * 3); open = go(c, .2, .5) - go(c, 2.1, .5); net = 1 - go(c, 3, .35); [A, B] = c < 2.6 ? ["CODE RECEIVED", ""] : c < 4.4 ? ["NETWORK", "OFF"] : c < 6 ? ["FILE SYSTEM", "READ ONLY"] : ["SYSTEM CALLS", "SECCOMP"]; }
     if (k === 2) { n = Math.min(N, 2 ** Math.floor(clamp((c - .5) / .6, 0, 5))); const jam = c > 3.6 && c < 9 ? 1 : 0; for (let i = 0; i < N; i++) { const [x, y, z] = cell(i), s = i < n ? .42 * go(c, .5 + Math.ceil(Math.log2(i + 1)) * .6 - .6, .25) : 0; put(i, x + jam * Math.sin(t * 40 + i * 9) * .025, y, z + jam * Math.cos(t * 37 + i * 5) * .025, i ? s : .42); } net = 0; [A, B] = [`PROCESS ${n}/32`, c > 3.6 ? "FORK BLOCKED" : "FORK"]; }
-    if (k === 3) { const j = w.calm ? 0 : Math.min(3, Math.floor(c / 2.8)), u = w.calm ? 1.5 : c - j * 2.8, q = go(u, .1, .8), x = go(u, 2.1, .5); lump(lerp(-2.7, 0, q), .68 + Math.sin(q * Math.PI) * 2.5, lerp(-2.4, 0, q), .95 * (j < 3 ? 1 - x : 1), u * 2); open = go(u, 0, .3) - go(u, 1, .3); net = 0; [A, B] = [`JOB ${j + 1}`, "SAME CONTAINER"]; }
     if (k === 4) { const left = Math.max(0, N - Math.floor(Math.max(0, c - .9) / .06)); for (let i = 0; i < N; i++) { const [x, y, z] = cell(i), s = i < left ? 1 : 1 - go(c, .9 + (N - 1 - i) * .06, .2); put(i, x, y, z, .42 * s); } papers = 1 - go(c, 3.0, .6); net = 0; [A, B] = left ? ["KILL ALL", `${left} LEFT`] : c < 3.6 ? ["DELETE FILES", ""] : ["CLEAN", ""]; }
     if (TELL[at]) [A, B] = TELL[at];
     for (let i = 0; i < 4; i++) { o.position.set([-.5, .45, .1, -.2][i], 1.34 + i * .03, [.3, .2, -.5, -.1][i]); o.rotation.set(0, i * 1.1, 0); o.scale.setScalar(Math.max(.0001, papers)); o.updateMatrix(); paper.setMatrixAt(i, o.matrix); } paper.visible = papers > .01;
