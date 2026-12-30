@@ -35,13 +35,13 @@ function route(first) {
 let from = null;
 document.addEventListener("click", (e) => { const a = e.target.closest('.bands a[href^="#"], .next a, .scene a[href^="#"]'); from = a && a.closest("li, .next, .scene"); });
 if (matchMedia("(hover: hover) and (min-width: 900px)").matches) document.querySelectorAll(".bands").forEach((u) => { // 아무것도 고르지 않았을 때는 마지막에 고른 것이 넓다
-  const pick = (li) => { if (li) [...u.children].forEach((x) => x.classList.toggle("on", x === li)); };
+  const pick = (li) => { if (li?.parentElement === u) [...u.children].forEach((x) => x.classList.toggle("on", x === li)); };
   pick(u.children[0]); u.addEventListener("pointerover", (e) => pick(e.target.closest("li"))); u.addEventListener("focusin", (e) => pick(e.target.closest("li")));
 });
 function move(change) {
   const old = from; from = null;
   if (!document.startViewTransition || calm.matches || document.hidden) return change();
-  const name = (el, v) => { if (!el) return; const t = el.querySelector("b, h1, h2"); if (!el.matches(".scene")) el.style.viewTransitionName = v && "ground"; if (t) t.style.viewTransitionName = v && "name"; };
+  const name = (el, v) => { if (!el) return; const t = el.querySelector("b, h1, h2"), box = el.querySelector(".pane") ?? el; if (!el.matches(".scene")) box.style.viewTransitionName = v && "ground"; if (t) t.style.viewTransitionName = v && "name"; };
   if (old?.matches(".bands li")) old.parentElement.querySelectorAll("li").forEach((x) => x.classList.toggle("on", x === old));
   name(old, true);
   const t = document.startViewTransition(() => { name(old, ""); if (matchMedia("(hover: none), (max-width: 899px)").matches) old?.classList.remove("on"); change(); if (old) name(projects.find((p) => !p.hidden), true); });
@@ -64,6 +64,7 @@ function paint(bg, fg) {
 }
 function ground() {
   const list = grounds.filter((g) => g.el.offsetParent);
+  if (current === "play") { const g = list[0].el.getBoundingClientRect().bottom > 40 ? list[0] : plain; paint(g.bg, g.fg); list[0].el.style.setProperty("--ink", 1); meta.content = g.bg; return; }
   if (current !== "about") {
     const g = list[0] ?? plain, read = g.el?.querySelector(".read"), r = read?.getBoundingClientRect(); // 본문을 읽을 때는 머리말도 본문 바탕을 따른다
     if (r && r.top < 50 && r.bottom > 50) { const c = getComputedStyle(read); paint(c.backgroundColor, c.color); } else paint(g.bg, g.fg);
@@ -188,6 +189,46 @@ live($("party"), (h) => import("./party/party.js").then((x) => x.mount(h, { base
 });
 live($("dungeon"), (h) => import("./dungeon/dungeon.js").then((x) => x.mount(h, { base: "dungeon/", background: null })));
 live($("island"), (h) => import("./island/island.js").then((x) => x.mount(h, { base: "island/", background: null })));
+
+/* 사진 속 비스듬한 네모(원본 그림의 % 좌표 넷)에 el 을 맞춘다. 그림이 cover 로 잘리는 것까지 따라간다 */
+function pin(img, el, quad, posX = .5, posY = .5) {
+  const w = img.clientWidth, h = img.clientHeight, W = img.getAttribute("width"), H = img.getAttribute("height"); if (!w || !h) return;
+  const k = Math.max(w / W, h / H), ox = img.offsetLeft + (w - W * k) * posX, oy = img.offsetTop + (h - H * k) * posY;
+  const [a, b, c, d] = quad.map(([x, y]) => [ox + x / 100 * W * k, oy + y / 100 * H * k]), ew = el.offsetWidth, eh = el.offsetHeight;
+  const sx = a[0] - b[0] + c[0] - d[0], sy = a[1] - b[1] + c[1] - d[1], x1 = b[0] - c[0], y1 = b[1] - c[1], x2 = d[0] - c[0], y2 = d[1] - c[1], q = x1 * y2 - x2 * y1;
+  const g = (sx * y2 - x2 * sy) / q, f = (x1 * sy - sx * y1) / q;
+  el.style.transform = `matrix3d(${[(b[0] - a[0] + g * b[0]) / ew, (b[1] - a[1] + g * b[1]) / ew, 0, g / ew, (d[0] - a[0] + f * d[0]) / eh, (d[1] - a[1] + f * d[1]) / eh, 0, f / eh, 0, 0, 1, 0, a[0], a[1], 0, 1].map((v) => +v.toFixed(7)).join()})`;
+  return [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+}
+
+/* COM's: 방문자가 보낸 글자가 LCD 에 찍힌다. 둘째 줄은 켜진 뒤 흐른 초 */
+{
+  const fig = $("lab"), img = fig.querySelector("img"), lcd = $("lcd"), p = lcd.getContext("2d"), input = $("lab-text"), note = $("lab-note");
+  const quad = [[33.145, 9.951], [66.804, 18.819], [66.667, 29.08], [34.002, 19.954]]; let row = "Hello COMs!", sec = 0, timer = 0, clock = 0;
+  const draw = () => {
+    p.fillStyle = "#a8dc3c"; p.fillRect(0, 0, 984, 204); p.font = "700 74px 'Liberation Mono', 'Cascadia Mono', Consolas, Menlo, monospace"; p.textAlign = "center"; p.textBaseline = "alphabetic";
+    [row, String(sec)].forEach((t, y) => { for (let x = 0; x < 16; x++) { const l = 8 + x * 61, u = 8 + y * 98; p.fillStyle = "#8eba35"; p.fillRect(l, u, 53, 90); if (t[x]) { p.fillStyle = "#14300f"; p.fillText(t[x], l + 26.5, u + 68); } } });
+  };
+  const fit = () => { if (!lcd.hidden) pin(img, lcd, quad); };
+  img.decode?.().catch(() => {}).then(() => { lcd.hidden = $("lab-wire").hidden = $("lab-ui").hidden = false; draw(); fit(); new ResizeObserver(fit).observe(img); });
+  new IntersectionObserver(([e]) => { clearInterval(clock); if (e.isIntersecting) clock = setInterval(() => { sec++; draw(); }, 1000); }).observe(fig);
+  $("lab-ui").addEventListener("submit", (e) => {
+    e.preventDefault(); const text = input.value; clearInterval(timer); note.textContent = "";
+    if (/[^ -~]/.test(text)) { note.textContent = "이 LCD는 영어와 숫자, 기호만 찍을 수 있습니다."; return; }
+    if (!text.trim()) { input.focus(); return; }
+    let n = 0; row = ""; draw(); timer = setInterval(() => { row = text.slice(0, ++n); draw(); if (n >= text.length) clearInterval(timer); }, calm.matches ? 0 : 70);
+  });
+}
+
+/* 마지막 로그인: 모니터를 켜면 실제 플레이 영상이 나온다 */
+{
+  const fig = $("desk"), img = fig.querySelector("img"), v = $("monitor"), b = $("power");
+  const quad = [[64.115, 30.18], [88.876, 27.63], [87.44, 60.57], [62.5, 58.24]];
+  const fit = () => { const at = getComputedStyle(img).objectPosition.split(" ").map((s) => parseFloat(s) / 100), c = pin(img, v, quad, ...at); if (c) { fig.style.setProperty("--gx", c[0] + "px"); fig.style.setProperty("--gy", c[1] + "px"); } };
+  const set = (on) => { fig.classList.toggle("lit", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "모니터 끄기" : "모니터 켜기"; if (on) v.play().catch(() => {}); else v.pause(); };
+  b.hidden = false; fit(); new ResizeObserver(fit).observe(img); b.addEventListener("click", () => set(!fig.classList.contains("lit")));
+  new IntersectionObserver(([e]) => { if (fig.classList.contains("lit")) e.isIntersecting ? v.play().catch(() => {}) : v.pause(); }).observe(fig);
+}
 
 /* NetLab: 저장소의 시뮬레이션 엔진을 그대로 돌린다 (net/net.js) */
 let net = null, arped = false, again = 0;
