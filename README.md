@@ -23,6 +23,7 @@ python3 -m http.server 8000   # http://localhost:8000
 | `net/` | NetLab 화면. [NetLab](https://github.com/choijunhuk/netlab)의 시뮬레이션 엔진이 계산한 패킷을 3D 장비 위에 그립니다 |
 | `dungeon/`, `island/` | 한 박자와 어제의 나의 짧은 장면. 모델은 [KayKit](https://kaylousberg.com)(CC0) |
 | `shared/` | 세 장면이 함께 쓰는 코드. three.js의 GLTFLoader와 meshoptimizer(모두 MIT)가 들어 있습니다 |
+| `chip8/` | chip8-rs 화면. [저장소](https://github.com/choijunhuk/chip8-rs)의 `src/chip8.rs`를 고치지 않고 WebAssembly로 빌드했습니다. 인베이더 ROM은 David Winter의 작품입니다 |
 | `video/` | 플레이 영상. 보일 때만 재생됩니다 |
 
 움직임 줄이기를 켰거나, 데이터 절약 중이거나, WebGL2가 없으면 움직이는 장면은 모두 같은 구도의 정지 그림으로 남습니다.

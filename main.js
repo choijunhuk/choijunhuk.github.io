@@ -23,7 +23,7 @@ function route(first) {
   document.body.dataset.view = project ? "project" : name;
   const next = project?.querySelector(".next"); $("foot").style.cssText = next ? next.style.cssText : name === "about" ? "" : "--bg:#ECEEF1;--fg:#15171C"; // 맨 아래도 위 띠와 이어지게
   document.title = project ? `${project.querySelector("h1").textContent}, 최준혁` : titles[name];
-  document.querySelectorAll(".clip video").forEach((v) => { if (!project || !project.contains(v)) v.pause(); });
+  document.querySelectorAll(".clip video").forEach((v) => { if (!v.closest(project ? "#" + project.id : `#view-${name}`)) v.pause(); });
   if (id === "archive") { $("all").open = true; $("all").scrollIntoView(); }
   else if (!first || page) scrollTo(0, 0);
   if (!first && page !== id) (project ?? $("content")).focus({ preventScroll: true });
@@ -64,7 +64,6 @@ function paint(bg, fg) {
 }
 function ground() {
   const list = grounds.filter((g) => g.el.offsetParent);
-  if (current === "play") { const g = list[0].el.getBoundingClientRect().bottom > 40 ? list[0] : plain; paint(g.bg, g.fg); list[0].el.style.setProperty("--ink", 1); meta.content = g.bg; return; }
   if (current !== "about") {
     const g = list[0] ?? plain, read = g.el?.querySelector(".read"), r = read?.getBoundingClientRect(); // 본문을 읽을 때는 머리말도 본문 바탕을 따른다
     if (r && r.top < 50 && r.bottom > 50) { const c = getComputedStyle(read); paint(c.backgroundColor, c.color); } else paint(g.bg, g.fg);
@@ -138,7 +137,7 @@ for (const box of document.querySelectorAll(".clip")) {
   const v = box.querySelector("video"), b = box.querySelector("button");
   let want = !still.matches && !navigator.connection?.saveData, seen = false;
   const sync = () => {
-    if (want && seen && current === "portfolio" && !document.hidden) v.play().catch((e) => { if (e.name === "NotAllowedError") want = false; });
+    if (want && seen && current !== "about" && !document.hidden) v.play().catch((e) => { if (e.name === "NotAllowedError") want = false; });
     else v.pause();
   };
   const label = () => {
@@ -189,6 +188,16 @@ live($("party"), (h) => import("./party/party.js").then((x) => x.mount(h, { base
 });
 live($("dungeon"), (h) => import("./dungeon/dungeon.js").then((x) => x.mount(h, { base: "dungeon/", background: null })));
 live($("island"), (h) => import("./island/island.js").then((x) => x.mount(h, { base: "island/", background: null })));
+
+/* chip8-rs: Rust 코어를 웹으로 빌드한 것을 그대로 돌린다 (chip8/) */
+{
+  const box = $("machine"); let vm = null, busy = false;
+  new IntersectionObserver(([e]) => {
+    if (vm) return vm.run(e.isIntersecting && !calm.matches);
+    if (!e.isIntersecting || busy || !window.WebAssembly) return; busy = true;
+    import("./chip8/chip8.js").then((x) => x.mount(box)).then((v) => { vm = v; box.querySelector("canvas").hidden = box.querySelector(".board").hidden = false; box.querySelector("img").hidden = true; vm.run(true); }).catch(() => {});
+  }).observe(box);
+}
 
 /* 사진 속 비스듬한 네모(원본 그림의 % 좌표 넷)에 el 을 맞춘다. 그림이 cover 로 잘리는 것까지 따라간다 */
 function pin(img, el, quad, posX = .5, posY = .5) {
