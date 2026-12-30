@@ -107,7 +107,7 @@ const kinds = {
 };
 // [월, 저장소, 종류]
 const repos = [
-  [12, "gap-post", "game"], [12, "water-path", "game"], [12, "paper-duel", "game"], [12, "long-shadow", "game"], [12, "yesterday-me", "game"], [12, "all-liars", "game"], [12, "lighthouse-keeper", "game"], [12, "one-beat", "game"],
+  [12, "snowline", "game"], [12, "gap-post", "game"], [12, "water-path", "game"], [12, "paper-duel", "game"], [12, "long-shadow", "game"], [12, "yesterday-me", "game"], [12, "all-liars", "game"], [12, "lighthouse-keeper", "game"], [12, "one-beat", "game"],
   [12, "Kitweft", "tool"], [12, "zombie-survival", "game"], [12, "last-login-play", "game"], [12, "last-curtain-call", "game"],
   [11, "subscription_app", "app"], [11, "dalkak", "app"], [11, "last-login-demo", "game"], [11, "c-codingtest-practice", "web"], [11, "jujeom-booth", "web"], [11, "pocket-console", "app"], [11, "phone-pc-control", "app"], [11, "galaxy-camera-control", "app"], [11, "packet-trail", "game"],
   [10, "history-heroes", "game"], [10, "magic-survival-lab", "game"], [10, "memory-forge-rpg", "game"], [10, "coms-companion", "app"],
