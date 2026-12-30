@@ -61,6 +61,8 @@ button:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 .art { margin-top: -8vw !important; z-index: -1; } .sea { margin-top: -1.5vw !important; z-index: -1; } .desk { margin-top: -11vw !important; } .sea img { transform: scaleX(-1); object-position: 50% 30%; } .desk img { object-position: 78% 60%; }
 
 .low .night img { object-position: 50% 0; -webkit-mask: linear-gradient(transparent, #000 14%, #000 60%, #0004 88%, transparent); mask: linear-gradient(transparent, #000 14%, #000 60%, #0004 88%, transparent); }
+#shadow { margin: 0 !important; overflow: hidden; } #shadow img, #shadow canvas { position: absolute; inset: 0; width: 100%; height: 100% !important; object-fit: cover; object-position: 50% 50% !important; -webkit-mask: none !important; mask: none !important; } #shadow::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, #12132Bcc 70%, #12132B); pointer-events: none; } #shadow.live img { opacity: 0; }
+#view-play .low .say { position: relative; z-index: 1; pointer-events: none; } #view-play .low .say a { pointer-events: auto; }
 /* 아래에 제목을 두는 배치(low)와 살아 있는 장면 */
 .low { grid-template-rows: minmax(0, 1fr) auto; padding-top: 0; } .low .say { grid-row: 2; padding-bottom: clamp(36px, 7svh, 84px); } .low figure { position: absolute; inset: 0; margin: 0 !important; } .low figure img { height: 100%; -webkit-mask: linear-gradient(transparent, #000 22%, #000 56%, #0003 86%, transparent); mask: linear-gradient(transparent, #000 22%, #000 56%, #0003 86%, transparent); }
 .desk-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding: 0 0 clamp(20px, 4svh, 44px); } .desk-line[hidden] { display: none; }

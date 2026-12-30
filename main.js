@@ -186,6 +186,7 @@ function live(host, open, ready = () => {}) {
 live($("party"), (h) => import("./party/party.js").then((x) => x.mount(h, { base: "party/", background: null })), (d) => {
   $("how").textContent = !d ? "폰을 휘둘러서 하는 파티 게임" : touch ? "판 위를 눌러 보세요" : "판 위로 마우스를 움직여 보세요";
 });
+live($("shadow"), (h) => import("./shadow/shadow.js").then((x) => x.mount(h, { base: "shadow/", background: "#12132B" })));
 live($("dungeon"), (h) => import("./dungeon/dungeon.js").then((x) => x.mount(h, { base: "dungeon/", background: null })));
 live($("island"), (h) => import("./island/island.js").then((x) => x.mount(h, { base: "island/", background: null })));
 
