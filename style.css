@@ -44,7 +44,7 @@ header [aria-current]{text-decoration:underline;text-decoration-thickness:2px;te
 .gl #map{position:fixed;inset:0;z-index:4;visibility:hidden!important;opacity:0;color:#f2f5f6;--ink:#f2f5f6;--soft:#d5dde2;pointer-events:none;transition:opacity .25s,visibility 0s .25s}.gl.map #map{visibility:visible!important;opacity:1;transition:opacity .4s .55s}#map:focus{outline:0}
 .gl #map .top{position:absolute;left:max(5vw,20px);top:76px;max-width:60rem}.gl #map a{pointer-events:auto}#map h2{font-size:clamp(1.7rem,2.3vw,2.3rem)}#map .top p{margin-top:.5em;color:var(--soft)}#map .top .links{margin-top:.7em;color:var(--ink)}
 #labels b{display:block;font-weight:700;font-size:1.5rem;line-height:1.3;letter-spacing:-.02em}#labels span{font-size:1rem;color:#e3e9ec}
-.gl #labels li{position:absolute;left:0;top:0;opacity:0;transition:opacity .18s}.gl #labels li.on{opacity:1}.gl #labels a{position:absolute;transform:translateX(-50%);width:max-content;display:flex;align-items:baseline;gap:.7em;text-decoration:none;padding:4px 14px;pointer-events:none;text-shadow:0 1px 3px rgb(10 14 24/.9),0 0 16px rgb(10 14 24/.95),0 0 34px rgb(10 14 24/.9)}.gl #labels .on a{pointer-events:auto}
+.gl #labels li{position:absolute;left:0;top:0}.gl #labels a{position:absolute;transform:translateX(-50%);width:max-content;text-align:center;text-decoration:none;padding:4px 12px;color:#fff;text-shadow:0 1px 2px rgb(10 14 24/.95),0 0 10px rgb(10 14 24/.9),0 0 26px rgb(10 14 24/.85)}.gl #labels span{position:absolute;left:50%;top:100%;transform:translate(-50%,-3px);white-space:nowrap;opacity:0;transition:opacity .18s}.gl #labels .on span{opacity:1}.gl #labels b{font-size:clamp(.95rem,1.35vw,1.4rem);white-space:nowrap}.gl #labels .on b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.28em}
 .gl.map,.gl.deep{overflow:hidden}.gl.map header::before{opacity:0!important}.gl.map .say{opacity:0!important}
 
 /* ---------- 다가간 뒤 ---------- */
@@ -99,10 +99,10 @@ table.sr{display:block;width:1px!important}
 }
 /* 좁은 화면의 전체 보기는 한 줄에 하나씩 */
 @media (max-aspect-ratio:1/1),(max-height:520px){
-  .gl #labels{position:absolute;left:0;right:0;bottom:0;top:54svh;overflow-y:auto;padding:0 20px 20px;pointer-events:auto;overscroll-behavior:contain;mask:linear-gradient(transparent,#000 18px)}
-  .gl #labels li,.gl #labels li.on{position:static;opacity:1;transform:none!important}.gl #labels a{position:static;transform:none;width:auto;display:flex;align-items:center;gap:12px;min-height:48px;padding:0;text-align:left;text-shadow:none;pointer-events:auto}#labels b{font-size:1.06rem;flex:none}.gl #labels span{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gl #labels{position:absolute;left:0;right:0;bottom:0;top:54svh;overflow-y:auto;padding:8px 20px 20px;background:linear-gradient(rgb(15 24 45/0),rgb(15 24 45/.8) 44px);pointer-events:auto;overscroll-behavior:contain;mask:linear-gradient(transparent,#000 18px)}
+  .gl #labels li,.gl #labels li.on{position:static;opacity:1;transform:none!important}.gl #labels a{position:static;transform:none;width:auto;display:flex;align-items:center;gap:12px;min-height:48px;padding:0;text-align:left;text-shadow:none;pointer-events:auto}#labels b{font-size:1.06rem;flex:none}.gl #labels b{font-size:1.06rem}.gl #labels .on b{text-decoration:none}.gl #labels span{position:static;transform:none;opacity:1;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
-@media (min-aspect-ratio:1/1) and (max-height:520px){.gl #labels{top:118px;right:auto;width:46vw;padding-left:max(4vw,20px)}}
+@media (min-aspect-ratio:1/1) and (max-height:520px){.gl #labels{top:134px;right:auto;width:50vw;padding-left:max(5vw,20px);background:linear-gradient(90deg,rgb(15 24 45/.8) 70%,rgb(15 24 45/0))}}
 .gl header::before{content:"";position:absolute;z-index:-1;inset:0 0 -26px;background:linear-gradient(rgb(var(--fog)/.86) 35%,rgb(var(--fog)/0));opacity:0;transition:opacity .4s}.gl body:is(.turn,[data-at=coms],[data-at=ai-review],[data-at=contact],[data-at=me],[data-at=works]) header::before{opacity:1}
 @media (max-aspect-ratio:1/1),(max-height:520px){.gl body header::before{opacity:1}}
 /* ---------- 공간을 열 수 없을 때: 같은 순서의 정지 그림과 글 ---------- */
