@@ -50,7 +50,7 @@ header [aria-current]{text-decoration:underline;text-decoration-thickness:2px;te
 /* ---------- 다가간 뒤 ---------- */
 .gl #haze{display:block;position:fixed;inset:0;height:100lvh;z-index:1;pointer-events:none;opacity:0;transition:opacity .25s;background:linear-gradient(90deg,rgb(var(--fog)) 0,rgb(var(--fog)/.99) 35%,rgb(var(--fog)/.86) 40%,rgb(var(--fog)/.3) 46%,rgb(var(--fog)/0) 51%)}
 .gl:not(.deep) #haze{opacity:var(--veil,0);background:linear-gradient(90deg,rgb(var(--fog)/.95) 0,rgb(var(--fog)/.86) 26%,rgb(var(--fog)/0) 40%)}.gl.deep #haze{opacity:1}.gl body[data-side=R] #haze{transform:scaleX(-1)}
-.gl #deep{position:fixed;inset:0;z-index:3;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--soft) transparent;mask:linear-gradient(transparent 52px,#000 92px);pointer-events:none}.gl .work{pointer-events:auto}
+.gl #deep{position:fixed;inset:0;z-index:3;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--soft) transparent;mask:linear-gradient(transparent 52px,#000 92px)}.gl .work{pointer-events:auto}
 .gl .work{width:min(33vw,480px);line-height:1.7;margin-left:max(5vw,20px);opacity:0;transition:opacity .7s .55s}.gl .work.in{opacity:1}
 .gl .work:is(#coms,#ai-review,#turbo){margin-left:auto;margin-right:max(5vw,20px)}
 .gl .step{min-height:92vh;padding:14vh 0;display:flex;flex-direction:column;justify-content:center}.gl .step.head{padding-top:96px;min-height:100vh}
@@ -129,3 +129,6 @@ html:not(.gl) .ways li{padding:.4em 0}html:not(.gl) .ways span{display:inline-bl
 @media (max-width:760px){header nav i{display:none}header nav{gap:16px!important}}
 @media (max-aspect-ratio:1/1) and (max-width:760px){.gl #map h2{display:block;font-size:1.5rem}.gl #map .top{top:64px}}
 @media (max-aspect-ratio:1/1) and (max-height:700px){.gl [data-stop=play] .say>p:first-of-type{display:none}.gl #map .top>p:not(.links){display:none}}
+/* 이어지는 글: 앞 작업의 끝에 보이던 이름 자리에 새 작업의 제목이 온다 */
+.gl .next{padding:26vh 0 44vh}.gl .work.after{padding-top:30vh}.gl .work.quick{transition:opacity .45s .12s}
+@media (max-aspect-ratio:1/1){.gl .next{padding:8svh 0 30svh}.gl .work.after{padding-top:14svh}}

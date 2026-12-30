@@ -59,6 +59,7 @@ addEventListener("wheel", (e) => { if (map && !tall() && Math.abs(e.deltaY) > 24
 
 /* ---------- 다가가기와 물러나기 ---------- */
 const nav = { "": 0, about: 0, play: ids.indexOf("play"), contact: CARD }, isMap = (id) => id === "works" || id === "portfolio"; stops.forEach((s, i) => { nav["at-" + ids[i]] = i; });
+let seam = 0, lead = 0, lastY = 0, moved = 0; for (const n of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(n, () => { moved = performance.now(); }, { passive: true, capture: true }); // 이어서 넘어온 방향, 첫머리 위의 여백
 let click = false, waiting = 0, inside = 0, focusBack = null, dawn = false;
 function route(first) {
   const id = decodeURIComponent(location.hash.slice(1)), w = works.find((x) => x.id === id), clicked = click, was = deep, wasMap = map; click = false;
@@ -67,7 +68,8 @@ function route(first) {
   map = isMap(id); deep = w ? id : null; article = w ?? null; root.classList.toggle("deep", !!w); root.classList.toggle("map", map); deepBox.hidden = !w; deepBox.setAttribute("role", "main"); path.inert = !!w || map && GL(); mapBox.inert = GL() && !map; path.hidden = !!w && !GL(); mapBox.hidden = !!w && !GL(); setFold(0);
   document.title = w ? `${w.querySelector("h1").textContent}, 최준혁` : map ? "작업, 최준혁" : "최준혁";
   if (w) {
-    works.forEach((x) => { x.hidden = x !== w; }); deepBox.scrollTop = 0; steps = [...w.querySelectorAll(".step")]; if (!GL()) scrollTo(0, 0);
+    works.forEach((x) => { x.hidden = x !== w; }); const joined = seam; seam = 0; const prior = ids[ids.indexOf(id) - 1]; w.classList.toggle("after", GL() && works.some((x) => x.id === prior)); w.classList.toggle("quick", !!joined); lead = parseFloat(getComputedStyle(w).paddingTop) || 0; if (!GL()) lead = 0;
+    const settle = () => { deepBox.scrollTop = joined < 0 ? deepBox.scrollHeight - deepBox.clientHeight - 2 : joined ? 2 : lead; lastY = deepBox.scrollTop; }; settle(); if (first) for (const t of [60, 600, 1600]) setTimeout(() => { if (deep === id && !moved) { lead = GL() ? parseFloat(getComputedStyle(w).paddingTop) || 0 : 0; settle(); } }, t); steps = [...w.querySelectorAll(".step")]; if (!GL()) scrollTo(0, 0);
     if (world) { world.enter(id); if (first) { world.jump(homeOf(id)); world.land(); } }
     w.classList.remove("in"); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("in"))); if (!first) w.focus({ preventScroll: true }); if (id === "chip8") machine(); if (!world) setInk(w.dataset.ink);
     if (first) goTo(homeOf(id), false); recs.disconnect(); clearTimeout(waiting); waiting = setTimeout(() => w.querySelectorAll(".rec").forEach((r) => { r.seen = false; recs.observe(r); }), first || quiet.matches ? 200 : 1150);
@@ -93,8 +95,18 @@ addEventListener("hashchange", () => { // 안으로 몇 번 들어왔는지 적�
 });
 /* 폰에서는 글을 내리면 물건이 위로 접힌다 */
 let folded = -1; function setFold(v) { if (v === folded) return; folded = v; root.style.setProperty("--top", (62 - 38 * v).toFixed(2)); world?.fold(v); }
-$("deep").addEventListener("scroll", () => { if (!world || !steps.length) return; const v = tall(); if (v) { const q = Math.min(1, deepBox.scrollTop / (innerHeight * .3)); setFold(q * q * (3 - 2 * q)); } const y = deepBox.scrollTop + deepBox.clientHeight * (v ? .62 : .55); let i = 0; while (i < steps.length - 1 && steps[i + 1].offsetTop < y) i++; const s = steps[i], end = s.offsetTop + s.offsetHeight, span = deepBox.clientHeight * .34, k = i < steps.length - 1 ? Math.max(0, Math.min(1, (y - (end - span)) / span)) : 0; world.step(quiet.matches ? i : i + k); }, { passive: true });
+$("deep").addEventListener("scroll", () => { if (!world || !steps.length) return; const v = tall(); if (v) { const q = Math.max(0, Math.min(1, (deepBox.scrollTop - lead) / (innerHeight * .3))); setFold(q * q * (3 - 2 * q)); } const y = deepBox.scrollTop + deepBox.clientHeight * (v ? .62 : .55); let i = 0; while (i < steps.length - 1 && steps[i + 1].offsetTop < y) i++; const s = steps[i], end = s.offsetTop + s.offsetHeight, span = deepBox.clientHeight * .34, k = i < steps.length - 1 ? Math.max(0, Math.min(1, (y - (end - span)) / span)) : 0; world.step(quiet.matches ? i : i + k); }, { passive: true });
 path.addEventListener("focusin", (e) => { const i = stops.indexOf(e.target.closest(".stop")); if (i >= 0 && world && Math.abs(along() - i) > .4 && e.target.matches(":focus-visible")) goTo(i, true); });
+/* ---------- 글은 이어진다: 끝까지 내리면 옆 작업의 첫머리로, 첫머리에서 올리면 앞 작업의 끝으로 ---------- */
+let hush = 0, held2 = 0;
+function pass(d) {
+  const id = d > 0 ? article.querySelector(".next a")?.hash.slice(1) : lead ? ids[ids.indexOf(deep) - 1] : null; if (!id) return;
+  if (!works.some((x) => x.id === id)) { click = true; location.hash = id; return; } // 마지막 작업 다음은 책상 위의 게임 선반
+  history.replaceState(history.state, "", "#" + id); seam = d; route(false); hush = performance.now() + 520;
+  deepBox.style.overflowY = "hidden"; clearTimeout(held2); held2 = setTimeout(() => { deepBox.style.overflowY = ""; }, matchMedia("(pointer: coarse)").matches ? 320 : 0); // 밀던 힘으로 새 글까지 지나치지 않게 한다
+}
+deepBox.addEventListener("scroll", () => { const y = deepBox.scrollTop, d = y - lastY; lastY = y; if (!GL() || !deep || !d || !moved || performance.now() - moved > 4000) return; if (d > 0 && y >= deepBox.scrollHeight - deepBox.clientHeight - 1) pass(1); else if (d < 0 && y <= 0) pass(-1); }, { passive: true });
+deepBox.addEventListener("wheel", (e) => { if (performance.now() < hush) e.preventDefault(); }, { passive: false });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") { if (deep) article.querySelector("[data-back]").click(); else if (map && GL()) shut(); return; }
   if (!world || e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input,[role=application],#machine")) return;
