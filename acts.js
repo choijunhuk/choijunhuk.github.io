@@ -4,7 +4,7 @@ import * as T from "three";
 import { Kit, round, paint, picture, screen, print, solid } from "./kit.js";
 import { D, V, mono, ease, film, monitor, keys, laptop, cable, F, board, clamp, go, lerp } from "./tools.js";
 
-const INK = "#eef1f5", DIM = "#7d8797", RED = "#ff6a4d", OKC = "#7fe08a", NIGHT = "#10141b";
+const smooth = (k) => k * k * (3 - 2 * k), INK = "#eef1f5", DIM = "#7d8797", RED = "#ff6a4d", OKC = "#7fe08a", NIGHT = "#10141b";
 const fill = (p, w, h, c = NIGHT) => { p.fillStyle = c; p.fillRect(0, 0, w, h); };
 const say = (p, s, x, y, size, c = INK, b = 700, al = "left") => { p.font = F(size, b); p.fillStyle = c; p.textAlign = al; p.textBaseline = "alphabetic"; p.fillText(s, x, y); };
 
@@ -14,12 +14,17 @@ export function phonemote(w) {
   const s = screen(7.2, 4.05, mv.first); s.position.copy(at); mv.attach(s.material); g.add(s);
   const lift = V(-3.3, 0, 1.9); k0.box(1.5, .14, 1.3, { c: "#d8dcde", r: .3, m: .9, rad: .06, at: [lift.x, 0, lift.z] }); g.add(k0.mesh());
   const phone = new T.Group(), body = new Kit().slab(round(1.62, 3.4, .24), .19, { c: "#30343a", r: .28, m: .7, bevel: .045, at: [0, 0, -.095 + .045] }).box(.62, .62, .06, { c: "#22252a", r: .3, m: .4, rad: .14, at: [-.36, 1.02, -.13] }).mesh();
-  const ui = paint(512, 1084, (p, W, H) => {
-    p.fillStyle = "#14161c"; p.fillRect(0, 0, W, H); p.fillStyle = "#F2BE4A"; p.beginPath(); p.arc(256, 700, 172, 0, 7); p.fill(); p.fillStyle = "#e0ab35"; p.beginPath(); p.arc(256, 712, 150, 0, 7); p.fill(); p.fillStyle = "#F2BE4A"; p.beginPath(); p.arc(256, 700, 150, 0, 7); p.fill();
-    p.fillStyle = "#211B12"; p.font = "700 58px 'Pretendard Variable', sans-serif"; p.textAlign = "center"; p.fillText("휘두르기", 256, 720);
-    p.strokeStyle = "#5b6070"; p.lineWidth = 6; p.beginPath(); p.arc(256, 290, 130, 0, 7); p.stroke(); p.fillStyle = "#e9ecf2"; p.fillRect(150, 286, 212, 8); p.beginPath(); p.arc(256, 290, 22, 0, 7); p.fill();
-  });
-  const ps = screen(1.46, 3.1, ui, { rad: .15, glass: .1 }); ps.position.z = .1; phone.add(body, ps); phone.position.set(lift.x, 1.82, lift.z); g.add(phone);
+  // 폰에 뜨는 것은 저장소의 컨트롤러 페이지를 그대로 찍은 화면이다. 게임이 바뀌면 조작판도 바뀐다
+  const pads = Object.fromEntries(["bomb", "kart", "brawl", "bowl"].map((n) => [n, picture(`img/pad-${n}.webp`, () => w.touch())])), ui = pads.bomb;
+  // 영상 속 게임과 그때 손이 하는 일: [끝나는 때, 조작판, 손짓(지난 초, 영상 시각) → 기울기 x y z 와 높이]
+  const PLAY = [
+    [4.25, "bomb", (u) => { const q = Math.max(0, Math.sin(u * 3.1)) ** 6; return [-14 - q * 20, 18, Math.sin(u * 1.7) * 5, .3 + q * .18]; }],
+    [8.58, "kart", (u) => [-12, 10, 90 + Math.sin(u * 2.3) * 15, .12]],
+    [12.83, "brawl", (u) => { const q = Math.max(0, Math.sin(u * 4.4)) ** 5; return [-12, 16 + q * 26, -q * 26, .35 + q * .2]; }],
+    [17.17, "bowl", (u, c) => (c < 15.9 ? [-14 + Math.sin(c * 27) * 9, 18, Math.sin(c * 23) * 7, .4 + Math.sin(c * 27) * .1] : [-14, 18, 0, .4])], // 멈춰! 에서 손도 멈춘다
+    [99, "bowl", (u) => { const q = (u % 2.1) / 2.1, a = q < .45 ? -smooth(q / .45) : q < .6 ? lerp(-1, 1, smooth((q - .45) / .15)) : 1 - smooth((q - .6) / .4); return [-12 - a * 46, 18, 0, .45 + Math.abs(a) * .12]; }],
+  ];
+  const ps = screen(1.46, 3.1, ui, { rad: .15, glass: .1 }); ps.position.z = .1; ps.material.emissiveIntensity = 1.7; phone.add(body, ps); phone.position.set(lift.x, 1.82, lift.z); g.add(phone);
   // 축: 제작기에서 센서 이야기를 할 때만 나온다
   const ax = new T.Group(), ak = new Kit(); for (const [col, rot, at, L] of [["#e5483a", [0, 0, -90], [1, 0, 0], 1.75], ["#2f9e5b", [0, 0, 0], [0, 1, 0], 2.5], ["#2f6fe0", [90, 0, 0], [0, 0, 1], 1.6]]) { const e = (n) => at.map((v) => v * n); ak.cyl(.035, .035, L, { c: col, r: .35, e: .15, rot, at: e(L / 2), mid: true }).cyl(0, .11, .3, { c: col, r: .35, e: .15, rot, at: e(L + .12), mid: true }); } ax.add(ak.mesh()); ax.position.copy(phone.position); ax.visible = false; g.add(ax);
   const toys = new T.Group(); g.add(toys); let asked = null;
@@ -47,11 +52,13 @@ export function phonemote(w) {
     mv.run(on && !w.calm && k < 1); if (on) this.ready(); const split = on && k === 0; s.visible = !split && !(on && k > 0); ss.visible = on && k > 0;
     halves.forEach((h, i) => { const live = c >= TIME[i]; h.play.visible = split && live; h.ws.visible = split && !live; h.ts.visible = split; if (split) { h.tag.set(live, live); if (!live) h.wait.set(Math.floor(c * 30), c); } });
     let x = -18, y = 22, z = 0, up = 0; const e = c < 90;
+    let pad = k >= 0 ? "bowl" : "bomb", stiff = 16; if (on && k < 0 && mv.live) { const c0 = mv.video.currentTime, n = PLAY.findIndex((q) => c0 < q[0]), [, name, hand] = PLAY[n]; [x, y, z, up] = hand(c0 - (n ? PLAY[n - 1][0] : 0), c0); pad = name; if (c0 > 12.9) stiff = 34; }
+    if (ps.material.emissiveMap !== pads[pad]) ps.material.emissiveMap = pads[pad];
     if (k === 1) { const b = c > 4.6, a = e ? tilt(c) * .8 : .5; show.set(`1${b}${a.toFixed(2)}`, 1, a, b); x = -10 + a * 40; y = 8; up = .75; }
     if (k === 2) { const a = Math.min(c, 5); show.set("2" + a.toFixed(2), 2, a, 0); y = 22 + (c < 4.6 ? Math.sin(c * 5) * 26 : 0); up = .6; }
     if (k === 3) { const n = clamp(Math.floor(c / .36), 0, 12), b = c > 5.4; show.set(`3${n}${b}`, 3, n, b); const q = c < 4.4 ? Math.sin((c / .36 % 1) * Math.PI) : 0; if (n % 2) x = -18 - q * 52; else z = q * 44; up = .5; }
     if (k === 4) { const a = go(c, 2.2, 1.6); show.set("4" + a.toFixed(2), 4, a, 0); toys.children.forEach((o, i) => { o.position.y = e ? Math.abs(Math.sin(c * 5 + i * 1.9)) * .34 * (c < 7 ? 1 : 0) : 0; }); } else toys.children.forEach((o) => { o.position.y = ease(o.position.y, 0, dt); });
-    rx = ease(rx, x, dt, 16); ry = ease(ry, y, dt, 16); rz = ease(rz, z, dt, 16); py = ease(py, 1.82 + up, dt); phone.rotation.set(rx * D, ry * D, rz * D); phone.position.y = py; ax.visible = on && k === 1; ax.position.copy(phone.position); ax.rotation.copy(phone.rotation); return on && (mv.live || k >= 0);
+    rx = ease(rx, x, dt, stiff); ry = ease(ry, y, dt, stiff); rz = ease(rz, z, dt, k < 0 ? 9 : 16); py = ease(py, 1.82 + up, dt); phone.rotation.set(rx * D, ry * D, rz * D); phone.position.y = py; ax.visible = on && k === 1; ax.position.copy(phone.position); ax.rotation.copy(phone.rotation); return on && (mv.live || k >= 0);
   } };
 }
 
