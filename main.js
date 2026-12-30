@@ -107,7 +107,7 @@ const kinds = {
 };
 // [월, 저장소, 종류]
 const repos = [
-  [12, "paper-duel", "game"], [12, "long-shadow", "game"], [12, "yesterday-me", "game"], [12, "all-liars", "game"], [12, "lighthouse-keeper", "game"], [12, "one-beat", "game"],
+  [12, "water-path", "game"], [12, "paper-duel", "game"], [12, "long-shadow", "game"], [12, "yesterday-me", "game"], [12, "all-liars", "game"], [12, "lighthouse-keeper", "game"], [12, "one-beat", "game"],
   [12, "Kitweft", "tool"], [12, "zombie-survival", "game"], [12, "last-login-play", "game"], [12, "last-curtain-call", "game"],
   [11, "subscription_app", "app"], [11, "dalkak", "app"], [11, "last-login-demo", "game"], [11, "c-codingtest-practice", "web"], [11, "jujeom-booth", "web"], [11, "pocket-console", "app"], [11, "phone-pc-control", "app"], [11, "galaxy-camera-control", "app"], [11, "packet-trail", "game"],
   [10, "history-heroes", "game"], [10, "magic-survival-lab", "game"], [10, "memory-forge-rpg", "game"], [10, "coms-companion", "app"],
@@ -211,14 +211,17 @@ function pin(img, el, quad, posX = .5, posY = .5) {
   return [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
 }
 
+let power = () => {}, screen = () => {}, roped = false, linked = false;
 /* COM's: 방문자가 보낸 글자가 LCD 에 찍힌다. 둘째 줄은 켜진 뒤 흐른 초 */
 {
   const fig = $("lab"), img = fig.querySelector("img"), lcd = $("lcd"), p = lcd.getContext("2d"), input = $("lab-text"), note = $("lab-note");
-  const quad = [[33.145, 9.951], [66.804, 18.819], [66.667, 29.08], [34.002, 19.954]]; let row = "Hello COMs!", sec = 0, timer = 0, clock = 0;
+  const quad = [[33.145, 9.951], [66.804, 18.819], [66.667, 29.08], [34.002, 19.954]]; let row = "Hello COMs!", sec = 0, timer = 0, clock = 0, on = true;
   const draw = () => {
+    if (!on) { p.fillStyle = "#4b6426"; p.fillRect(0, 0, 984, 204); p.fillStyle = "#435a22"; for (let i = 0; i < 32; i++) p.fillRect(8 + i % 16 * 61, 8 + (i >> 4) * 98, 53, 90); return; }
     p.fillStyle = "#a8dc3c"; p.fillRect(0, 0, 984, 204); p.font = "700 74px 'Liberation Mono', 'Cascadia Mono', Consolas, Menlo, monospace"; p.textAlign = "center"; p.textBaseline = "alphabetic";
     [row, String(sec)].forEach((t, y) => { for (let x = 0; x < 16; x++) { const l = 8 + x * 61, u = 8 + y * 98; p.fillStyle = "#8eba35"; p.fillRect(l, u, 53, 90); if (t[x]) { p.fillStyle = "#14300f"; p.fillText(t[x], l + 26.5, u + 68); } } });
   };
+  power = (v) => { if (v === on) return; on = v; if (v) sec = 0; draw(); };
   const fit = () => { if (!lcd.hidden) pin(img, lcd, quad); };
   img.decode?.().catch(() => {}).then(() => { lcd.hidden = $("lab-wire").hidden = $("lab-ui").hidden = false; draw(); fit(); new ResizeObserver(fit).observe(img); });
   new IntersectionObserver(([e]) => { clearInterval(clock); if (e.isIntersecting) clock = setInterval(() => { sec++; draw(); }, 1000); }).observe(fig);
@@ -236,14 +239,16 @@ function pin(img, el, quad, posX = .5, posY = .5) {
   const quad = [[64.115, 30.18], [88.876, 27.63], [87.44, 60.57], [62.5, 58.24]];
   const fit = () => { const at = getComputedStyle(img).objectPosition.split(" ").map((s) => parseFloat(s) / 100), c = pin(img, v, quad, ...at); if (c) { fig.style.setProperty("--gx", c[0] + "px"); fig.style.setProperty("--gy", c[1] + "px"); } };
   const set = (on) => { fig.classList.toggle("lit", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "모니터 끄기" : "모니터 켜기"; if (on) v.play().catch(() => {}); else v.pause(); };
-  b.hidden = false; fit(); new ResizeObserver(fit).observe(img); b.addEventListener("click", () => set(!fig.classList.contains("lit")));
+  b.hidden = false; fit(); new ResizeObserver(fit).observe(img); let mine = false; b.addEventListener("click", () => { mine = true; set(!fig.classList.contains("lit")); });
+  screen = (on) => { if (!mine && on !== fig.classList.contains("lit")) set(on); }; // 직접 켜거나 끈 뒤에는 건드리지 않는다
   new IntersectionObserver(([e]) => { if (fig.classList.contains("lit")) e.isIntersecting ? v.play().catch(() => {}) : v.pause(); }).observe(fig);
 }
 
 /* NetLab: 저장소의 시뮬레이션 엔진을 그대로 돌린다 (net/net.js) */
-let net = null, arped = false, again = 0;
+let net = null, arped = false, again = 0, shownNet = false;
 const line = $("net-line"), stamp = (ms) => { const t = document.createElement("time"); t.textContent = ms.toFixed(1) + "ms"; return t; };
-const see = new IntersectionObserver(([e]) => { net?.run(e.isIntersecting); if (e.isIntersecting && net && !net.used) { net.used = true; setTimeout(() => net?.ping(), 700); } }, { threshold: 0.35 });
+const see = new IntersectionObserver(([e]) => { net?.run(e.isIntersecting); shownNet = e.isIntersecting; ping1(); }, { threshold: 0.35 });
+const ping1 = () => { if (!shownNet || !net || net.used || (roped && !linked)) return; net.used = true; setTimeout(() => net?.ping(), roped ? 250 : 700); };
 live($("net"), (h) => import("./net/net.js").then((x) => document.fonts.ready.then(() => x.mount(h, {
   onEvent(e, ms) {
     if (e.kind === "arp") arped = true;
@@ -261,4 +266,29 @@ live($("net"), (h) => import("./net/net.js").then((x) => document.fonts.ready.th
 });
 $("net-ping").addEventListener("click", () => { clearTimeout(again); again = 1; arped = false; net?.ping(); });
 $("net-plug").addEventListener("click", () => { clearTimeout(again); again = 1; net.plug(net.cut); if (!net.playing) { arped = false; net.ping(); } });
+
+/* 소개의 장면들을 잇는 선 (cable.js). 꽂히면 LCD 가 켜지고 첫 핑이 나간다 */
+if (!calm.matches && lively) import("./cable.js").then(({ cable }) => {
+  const [hero, coms, web, low] = document.querySelectorAll("#view-about > .scene"), pic = (id) => $(id).querySelector("img"), wide = () => innerWidth >= 900, side = (x) => (wide() ? x : -16);
+  const usb = '<rect x="-4" y="-8" width="22" height="16" rx="3.5" fill="#E9DFCB"/><rect x="-4" y="-8" width="22" height="6" rx="3" fill="#FFF9EC"/><rect x="17" y="-6" width="14" height="12" rx="1.5" fill="#AEB6C2"/><rect x="17" y="-6" width="14" height="4.5" rx="1.5" fill="#D8DEE7"/>';
+  const lan = (c) => `<rect x="-5" y="-7" width="13" height="14" rx="3" fill="${c}"/><rect x="7" y="-9" width="22" height="18" rx="3" fill="#E4EBF2"/><rect x="7" y="-9" width="22" height="7" rx="3" fill="#FFFFFF"/><rect x="13" y="-12" width="12" height="4" rx="1.5" fill="#B9C6D4"/>`;
+  roped = true;
+  cable($("view-about"), [
+    { name: "one", plug: usb, plugged: (on) => power(on), by: ({ top, H }) => top(coms) + H * .68, path: ({ W, k, spot, top, bottom }) => {
+      const a = wide() ? spot(pic("party"), .02, .7) : spot(pic("party"), .16, .89), b = spot(pic("lab"), .1, .39), m = side(Math.min(32, a[0])), e = bottom(hero), t = top(coms), g = t - e;
+      return [a, [a[0] - 50 * k, a[1] + 16 * k], [m - 4, a[1] + 110 * k], [m, e], [W * .1, e + g * .5], [W * .3, e + g * .74], [W * .44, e + g * .46], [W * .36, e + g * .06], [W * .24, e + g * .3], [W * .1, t - g * .02], [m, t + g * .24], [m, b[1] - 60 * k], [m + 20 * k, b[1] + 6 * k], b];
+    } },
+    { name: "two", plug: lan("#C8432E"), plugged: (on) => { linked = on; ping1(); }, by: ({ top, H }) => top(web) + H * .56, path: ({ W, k, spot, top }) => {
+      const a = spot(pic("lab"), .975, .7), b = wide() ? spot(pic("net"), .37, .365) : spot(pic("net"), .56, .315), t = top(web), x = Math.min(W - 26, a[0] + 90 * k);
+      if (!wide()) return [a, [W + 4, a[1] + 60 * k], [W - 14, t - 190 * k], [W * .55, t - 130 * k], [W * .4, t - 60 * k], [W * .7, t - 10 * k], [W + 18, t + 50 * k], [W + 18, b[1] - 60 * k], [W - 10, b[1] + 2], b];
+      return [a, [x, a[1] + 40 * k], [x + 10, a[1] + 260 * k], [W * .82, t - 150 * k], [W * .62, t - 120 * k], [W * .56, t + 30 * k], [W * .5, b[1] - 210 * k], [b[0] + 20 * k, b[1] - 130 * k], b];
+    } },
+    { name: "three", plug: lan("#0F2338"), plugged: (on) => screen(on), by: ({ top, H }) => top(low) + H * .5, // 모니터 윗변 뒤로 들어간다
+      clip: ({ W, spot }) => { const a = spot(pic("desk"), .625, .295), b = spot(pic("desk"), .895, .258); return [[-60, 0], [W + 60, 0], [W + 60, b[1]], b, a, [-60, a[1]]]; },
+      path: ({ W, k, spot, top }) => {
+        const a = wide() ? spot(pic("net"), .865, .66) : spot(pic("net"), .74, .85), b = spot(pic("desk"), .765, .31), t = top(low), x = wide() ? W - 30 : W + 16;
+        return [a, [x - 20 * k, a[1] + 10 * k], [x, a[1] + 140 * k], [x, t - 220 * k], [W * .8, t - 160 * k], [b[0] - 190 * k, t - 60 * k], [b[0] - 160 * k, b[1] - 170 * k], [b[0] + 4 * k, b[1] - 110 * k], b];
+      } },
+  ]);
+}).catch(() => { roped = false; power(true); });
 })();

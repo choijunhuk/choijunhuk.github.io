@@ -232,3 +232,11 @@ footer a span { display: block; font-size: 15px; opacity: .8; } footer b { font-
   .fact i, .range i, .range u, .range span, .runs i, .outer section { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .box, .chart, .runs { break-inside: avoid; }
 }
 
+
+/* 소개의 장면들을 잇는 선 */
+#view-about { position: relative; } .cable { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; }
+.cable path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .cable .shade { stroke: #0B1530; opacity: .2; stroke-width: calc(12px * var(--k)); transform: translate(9px, 11px); } .cable .under { stroke-width: calc(12px * var(--k)); } .cable .body { stroke-width: calc(9px * var(--k)); transform: translate(-.8px, -1.2px); } .cable .light { stroke-width: calc(2.6px * var(--k)); transform: translate(-2.2px, -3px); opacity: .75; }
+.one .under { stroke: #CDBFA3; } .one .body { stroke: #FBF1DD; } .one .light { stroke: #fff; } .two .under { stroke: #B53A28; } .two .body { stroke: #F0604A; } .two .light { stroke: #FFB3A2; }
+.three .under { stroke: #0C1C30; } .three .body { stroke: #1E3C61; } .three .light { stroke: #46719F; }
+.tag, .desk-line { opacity: var(--ink, 1); }
+.pale .fill img { -webkit-mask: linear-gradient(transparent 24%, #000 50%, #000 70%, #0002 88%); mask: linear-gradient(transparent 24%, #000 50%, #000 70%, #0002 88%); object-position: 50% 0; }
