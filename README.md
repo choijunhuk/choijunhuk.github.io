@@ -1,29 +1,28 @@
 # 최준혁 소개·포트폴리오
 
-빌드 과정이 없는 정적 사이트입니다. 정적 서버로 `index.html`을 열면 됩니다.
+**https://choijunhuk.github.io**
 
-```sh
-python3 -m http.server 8000   # http://localhost:8000
-```
+사이트 전체가 접힌 긴 책상 하나입니다. 자리가 곧 시각이라 아침(PhoneMote)에서 해질 녘(BarMate)을 지나 밤(마지막 로그인)과 새벽(연락처)까지 놓여 있고, 화면이 바뀌는 대신 카메라가 책상을 따라갑니다. 작업을 고르면 물건이 제작 과정을 직접 보여 줍니다.
 
-| 주소 | 내용 |
-|---|---|
-| `/` | 소개. 첫 화면에서 PhoneMote의 폭탄 돌리기를 바로 해 볼 수 있습니다 |
-| `/#portfolio` | 작업 목록. `/#phonemote`처럼 작업 하나를 바로 열 수도 있습니다 |
-| `/#play` | 브라우저에서 바로 하는 게임. 가장 잘 보이는 장면 하나만 움직입니다 |
+빌드 과정이 없는 정적 사이트입니다. `python3 -m http.server 8000`을 실행하고 http://localhost:8000 을 엽니다.
 
-작업 화면에서 인쇄(Ctrl+P)하면 모든 작업이 담긴 PDF로 저장할 수 있습니다.
+`/#coms`처럼 작업 하나를, `/#works`로 책상 전체를, `/#play`로 게임을 바로 열 수 있습니다.
 
 | 파일 | 역할 |
 |---|---|
-| `index.html` | 글과 링크 전부. 작업마다 바탕색 `--bg`와 글자색 `--fg`를 하나씩 정합니다 |
-| `style.css` | 배치. 색은 거의 모두 위 두 값에서 만듭니다 |
-| `main.js` | 화면 전환, 스크롤에 따라 이어지는 바탕색(OKLab), 저장소 목록(`repos`) |
-| `party/` | 첫 화면의 게임. [PhoneMote](https://github.com/choijunhuk/phonemote)의 폭탄 돌리기 규칙, 봇, 장면을 묶은 것 |
-| `net/` | NetLab 화면. [NetLab](https://github.com/choijunhuk/netlab)의 시뮬레이션 엔진이 계산한 패킷을 3D 장비 위에 그립니다 |
-| `dungeon/`, `island/`, `shadow/` | 한 박자, 어제의 나, 긴 그림자의 짧은 장면. 모델은 [KayKit](https://kaylousberg.com)(CC0) |
-| `shared/` | 네 장면이 함께 쓰는 코드. three.js의 GLTFLoader와 meshoptimizer(모두 MIT)가 들어 있습니다 |
-| `chip8/` | chip8-rs 화면. [저장소](https://github.com/choijunhuk/chip8-rs)의 `src/chip8.rs`를 고치지 않고 WebAssembly로 빌드했습니다. 인베이더 ROM은 David Winter의 작품입니다 |
-| `video/` | 플레이 영상. 보일 때만 재생됩니다 |
+| `index.html` | 글과 링크 전부 |
+| `main.js` | 주소, 스크롤, 글 자리, 게임과 기계 조작 |
+| `world.js` | 카메라 구도(`STOP`), 책상, 그림자, 후처리 |
+| `light.js` | 자리마다 다른 햇빛과 하늘빛(`T`) |
+| `acts.js`, `track.js`, `bar.js`, `things.js`, `tales.js` | 책상 위의 물건과 제작기 연기. `run(on, dt, t, k, c)` 에서 k 는 읽는 단락, c 는 그 단락에 들어온 뒤 흐른 초 |
+| `kit.js`, `tools.js` | 물건을 만드는 도구 |
+| `sound.js` | 직접 누를 때만 나는 짧은 소리 |
+| `net/` | NetLab 저장소의 시뮬레이션 엔진 |
+| `still/` | WebGL이 없거나 데이터 절약 중일 때 보이는 정지 그림 |
+| `chip8/` | chip8-rs의 Rust 코어를 웹용으로 빌드한 것. 인베이더 ROM은 David Winter의 작품입니다 |
+| `toys/` | PhoneMote의 캐릭터 |
 
-움직임 줄이기를 켰거나, 데이터 절약 중이거나, WebGL2가 없으면 움직이는 장면은 모두 같은 구도의 정지 그림으로 남습니다.
+방향키로 물건 사이를 건너뜁니다. 글을 읽을 때는 좌우만 옆 물건으로 가고 위아래는 글을 내립니다. 휠과 끌기는 이어서 움직입니다.
+화면(모니터, 폰)은 톤 매핑을 거치지 않습니다. `SCREEN` 재질이 알파 0으로 표시를 남기고 `world.js`의 마지막 단계가 그 자리를 그대로 둡니다.
+
+three.js 0.188(MIT)과 글꼴 Pretendard(SIL OFL 1.1)는 jsDelivr에서 받습니다.
