@@ -113,7 +113,7 @@ summary { cursor: pointer; font-weight: 700; min-height: 44px; padding: 8px 0; w
 #months a { display: inline-flex; min-height: 44px; align-items: center; font-size: 16px; overflow-wrap: anywhere; }
 
 /* COM's 의 LCD, 마지막 로그인의 모니터: 사진 속 네모에 맞춰 비스듬히 얹는다 */
-.bench .model { margin-inline: calc(-1 * var(--side)); } #lab-ui { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; max-width: 27em; margin-top: 14px; } #lab-ui[hidden] { display: none; } #lab-ui label, #lab-note { grid-column: 1 / -1; } #lab-note:empty { display: none; }
+.bench .say { position: relative; z-index: 1; } .bench .model { margin-inline: calc(-1 * var(--side)); pointer-events: none; } #lab-ui { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; max-width: 27em; margin-top: 14px; } #lab-ui[hidden] { display: none; } #lab-ui label, #lab-note { grid-column: 1 / -1; } #lab-note:empty { display: none; }
 @media (min-width: 900px) { .bench { height: max(100svh, 640px); } .bench .say { align-items: start; grid-template-rows: auto auto 0; } .bench .say h2 { align-self: start; } .bench #lab-ui { margin-top: 26px; } .bench .model { overflow: hidden; margin-top: 0; padding-top: clamp(24px, 5svh, 60px); } }
 .stack { position: relative; width: min(94%, 1240px); margin: 0 auto; } .stack img:first-child { width: 100% !important; margin: 0; max-height: none; } #lcd, #monitor { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #lab-wire { position: absolute; left: 33.47%; top: 15.236%; width: 15.424%; margin: 0; }
