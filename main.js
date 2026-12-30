@@ -188,7 +188,6 @@ live($("party"), (h) => import("./party/party.js").then((x) => x.mount(h, { base
 });
 live($("shadow"), (h) => import("./shadow/shadow.js").then((x) => x.mount(h, { base: "shadow/", background: "#12132B" })));
 live($("dungeon"), (h) => import("./dungeon/dungeon.js").then((x) => x.mount(h, { base: "dungeon/", background: null })));
-live($("island"), (h) => import("./island/island.js").then((x) => x.mount(h, { base: "island/", background: null })));
 
 /* chip8-rs: Rust 코어를 웹으로 빌드한 것을 그대로 돌린다 (chip8/) */
 {
