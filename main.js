@@ -81,7 +81,7 @@ function route(first) {
     else { goTo(i, !first); if (first) world?.jump(i); else if (!world) stops[i].scrollIntoView(); }
   }
   dawn = false; vm?.run(runs(deep, world?.p ?? 0)); if (GL()) hopNames(map ? "works" : deep ?? ids[Math.round(along())]);
-  document.querySelectorAll("header nav a").forEach((a) => { const h = a.hash.slice(1); if (isMap(h) ? map : !w && !map && nav[h] === nav[id]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.querySelectorAll("header nav a").forEach((a) => { const h = a.hash.slice(1); if (h === "me" ? id === "me" : isMap(h) ? map : !w && !map && nav[h] === nav[id]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
 }
 document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented) return;
@@ -157,13 +157,13 @@ const wired = () => { world.said = (s) => { $("net-line").textContent = s; }; wo
 addEventListener("load", () => { history.scrollRestoration = "manual"; });
 const fallback = () => { root.classList.remove("gl"); body.classList.remove("ready"); body.dataset.top = "dark"; document.querySelectorAll("#lcd, .ping, .unplug, .heat, .again, #voice, #map-back").forEach((x) => { x.hidden = true; }); route(true); };
 if (quiet.matches) document.querySelectorAll(".again").forEach((x) => { x.hidden = true; });
-route(true); pickGame("last-login");
+route(true); pickGame("long-shadow");
 if (GL()) {
   const low = matchMedia("(pointer: coarse)").matches || innerWidth < 700;
   import("./world.js").then(async ({ open, GLYPHS }) => {
     await Promise.race([document.fonts?.load?.("700 40px 'Pretendard Variable'", GLYPHS + document.querySelector("#games").textContent).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
     world = await open($("view"), { calm: quiet.matches, chip: tube, low }); window.space = world; wired();
-    world.on(place); world.jump(deep ? homeOf(deep) : along()); if (deep || map) { world.enter(deep ?? "works"); world.land(); } pickGame("last-login"); booting = null; machine(); world.start(); body.classList.add("ready");
+    world.on(place); world.jump(deep ? homeOf(deep) : along()); if (deep || map) { world.enter(deep ?? "works"); world.land(); } pickGame("long-shadow"); booting = null; machine(); world.start(); body.classList.add("ready");
     quiet.addEventListener("change", () => world.setCalm(quiet.matches));
   }).catch((e) => { console.error(e); fallback(); });
 } else fallback();
