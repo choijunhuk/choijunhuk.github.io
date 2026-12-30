@@ -125,3 +125,7 @@ html:not(.gl) .ways li{padding:.4em 0}html:not(.gl) .ways span{display:inline-bl
 
 [data-stop=about] .say .links{font-size:17px;margin-top:1.5em}
 @media (max-width:420px){header nav{gap:10px!important}}
+/* 폰: 메뉴 간격을 고르게, 전체 보기에도 제목 */
+@media (max-width:760px){header nav i{display:none}header nav{gap:16px!important}}
+@media (max-aspect-ratio:1/1) and (max-width:760px){.gl #map h2{display:block;font-size:1.5rem}.gl #map .top{top:64px}}
+@media (max-aspect-ratio:1/1) and (max-height:700px){.gl [data-stop=play] .say>p:first-of-type{display:none}.gl #map .top>p:not(.links){display:none}}
