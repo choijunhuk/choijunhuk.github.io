@@ -64,7 +64,7 @@ export function phonemote(w) {
 
 /* ---------- COM's ---------- */
 export function coms(w) {
-  const g = new T.Group(), k0 = new Kit(); laptop(g, k0, 6.4, 4, picture("img/coms-map.webp"), { at: [2.4, 0, -2] });
+  const g = new T.Group(), k0 = new Kit(); const first = picture("img/coms-home.webp"), lap = laptop(g, k0, 6.4, 4, first, { at: [2.4, 0, -2] }), VIEW = [0, "map", "judge", "ctf", "judge", "judge", "judge", "judge", "lab", 0], ROOM = [0, 0, 0, 0, 1, 2, 3, 4, 6, 0], TELL = { 1: ["JOIN  STUDY", "DUES  HACKATHON"], 2: ["ONLINE JUDGE", "706 PROBLEMS"], 3: ["CTF", "468 PROBLEMS"], 9: ["BACKUP > DEPLOY", "ROLLBACK READY"] }; let pics = null, face = first;
   // 아두이노, 브레드보드, LCD
   const b = new T.Group(); b.position.set(-3.1, 0, 1.2); b.rotation.y = 5 * D; b.scale.setScalar(1.12); g.add(b); const q = new Kit(), teal = "#0c8790";
   q.box(3.5, .1, 2.7, { c: teal, r: .36, rad: .04, at: [0, .14, 0] }); for (const [x, z] of [[-1.5, -1.1], [1.5, -1.1], [-1.5, 1.1], [1.5, 1.1]]) q.cyl(.1, .1, .14, { c: "#d9b45f", m: 1, r: .3, at: [x, 0, z] });
@@ -93,22 +93,24 @@ export function coms(w) {
   const paper = new T.InstancedMesh(new Kit().box(.62, .02, .8, { c: "#f4f1e6", r: .8, rad: 0, mid: true }).mesh().geometry, solid, 4); paper.castShadow = true; jail.add(paper);
   const plug = new T.Group(), pk = new Kit().box(.34, .3, .5, { c: "#e7ecef", r: .3, rad: .04, mid: true }).tube([[.2, 0, 0], [.52, -.04, -.12], [.5, -.12, -1.1], [.1, -.14, -2.6], [-1.6, -.14, -4.4]], .07, { c: "#2a62d8", r: .5, n: 60 }); plug.add(pk.mesh()); g.add(plug);
   const lamp = screen(.16, .16, paint(8, 8, (q) => { q.fillStyle = "#7dff9a"; q.fillRect(0, 0, 8, 8); })); lamp.position.set(JX + 1.42, .25, JZ - .44); g.add(lamp);
-  const kern = screen(3.6, .22, paint(8, 8, (q) => { q.fillStyle = "#ffb03a"; q.fillRect(0, 0, 8, 8); })); kern.rotation.x = -Math.PI / 2; kern.position.set(3.95, .012, .75); kern.rotation.z = -1.02; kern.visible = false; g.add(kern); g.add(jail, k0.mesh());
+  g.add(jail, k0.mesh());
   const put = (i, x, y, z, s, r = 0) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.scale.setScalar(Math.max(.0001, s)); o.updateMatrix(); bits.setMatrixAt(i, o.matrix); }, cell = (i) => [(i % 4 - 1.5) * .47, .43 + (i >> 4) * .47, ((i >> 2) % 4 - 1.5) * .47];
   w.lcd = (text) => { row = text; typed = 0; sec = 0; w.touch(); };
-  let was = ""; return { g, run(on, dt, t, k, c) {
-    if (!on) return false; clock += dt; if (clock > 1) { clock = 0; sec = (sec + 1) % 100000; } typed = Math.min(typed + dt * 14, 99); let A = row.slice(0, Math.floor(typed)), B = String(sec), open = 0, net = 1, n = 1, busy = k >= 0 && c < 14 && !w.calm;
+  let was = ""; return { g, run(on, dt, t, at, c) {
+    if (!on) return false; const k = at < 0 ? at : ROOM[at] ?? 0;
+    // 노트북에는 지금 읽는 단락의 실제 화면을 띄운다
+    if (at >= 0) pics ??= Object.fromEntries(["map", "judge", "ctf", "lab"].map((n) => [n, picture(`img/coms-${n}.webp`, () => w.touch())])); const want = at > 0 && pics?.[VIEW[at]]?.image ? pics[VIEW[at]] : VIEW[at] && at > 0 ? face : first, turned = want !== face; if (turned) face = lap.s.material.emissiveMap = want;
+    clock += dt; if (clock > 1) { clock = 0; sec = (sec + 1) % 100000; } typed = Math.min(typed + dt * 14, 99); let A = row.slice(0, Math.floor(typed)), B = String(sec), open = 0, net = 1, n = 1, busy = k >= 0 && c < 14 && !w.calm;
     const lump = (x, y, z, s = .95, r = .5) => { put(0, x, y, z, s, r); for (let i = 1; i < N; i++) put(i, 0, -5, 0, 0); }; let papers = 0;
     if (k <= 0 || k === 6) lump(.1, .68, .1);
     if (k === 1) { const q = go(c, .5, 1.5), h = Math.sin(q * Math.PI); lump(lerp(-2.7, 0, q), lerp(.75, .68, q) + h * 2.5, lerp(-2.4, 0, q), .95, .5 + q * 3); open = go(c, .2, .5) - go(c, 2.1, .5); net = 1 - go(c, 3, .35); [A, B] = c < 2.6 ? ["CODE RECEIVED", ""] : c < 4.4 ? ["NETWORK", "OFF"] : c < 6 ? ["FILE SYSTEM", "READ ONLY"] : ["SYSTEM CALLS", "SECCOMP"]; }
     if (k === 2) { n = Math.min(N, 2 ** Math.floor(clamp((c - .5) / .6, 0, 5))); const jam = c > 3.6 && c < 9 ? 1 : 0; for (let i = 0; i < N; i++) { const [x, y, z] = cell(i), s = i < n ? .42 * go(c, .5 + Math.ceil(Math.log2(i + 1)) * .6 - .6, .25) : 0; put(i, x + jam * Math.sin(t * 40 + i * 9) * .025, y, z + jam * Math.cos(t * 37 + i * 5) * .025, i ? s : .42); } net = 0; [A, B] = [`PROCESS ${n}/32`, c > 3.6 ? "FORK BLOCKED" : "FORK"]; }
     if (k === 3) { const j = w.calm ? 0 : Math.min(3, Math.floor(c / 2.8)), u = w.calm ? 1.5 : c - j * 2.8, q = go(u, .1, .8), x = go(u, 2.1, .5); lump(lerp(-2.7, 0, q), .68 + Math.sin(q * Math.PI) * 2.5, lerp(-2.4, 0, q), .95 * (j < 3 ? 1 - x : 1), u * 2); open = go(u, 0, .3) - go(u, 1, .3); net = 0; [A, B] = [`JOB ${j + 1}`, "SAME CONTAINER"]; }
     if (k === 4) { const left = Math.max(0, N - Math.floor(Math.max(0, c - .9) / .06)); for (let i = 0; i < N; i++) { const [x, y, z] = cell(i), s = i < left ? 1 : 1 - go(c, .9 + (N - 1 - i) * .06, .2); put(i, x, y, z, .42 * s); } papers = 1 - go(c, 3.0, .6); net = 0; [A, B] = left ? ["KILL ALL", `${left} LEFT`] : c < 3.6 ? ["DELETE FILES", ""] : ["CLEAN", ""]; }
-    if (k === 5) { lump(0, .68, 0); net = 0; [A, B] = ["SAME KERNEL", "RISK REMAINS"]; }
-    kern.visible = k === 5; if (k === 5) kern.material.emissiveIntensity = w.calm ? 1 : .55 + .45 * Math.sin(t * 3);
+    if (TELL[at]) [A, B] = TELL[at];
     for (let i = 0; i < 4; i++) { o.position.set([-.5, .45, .1, -.2][i], 1.34 + i * .03, [.3, .2, -.5, -.1][i]); o.rotation.set(0, i * 1.1, 0); o.scale.setScalar(Math.max(.0001, papers)); o.updateMatrix(); paper.setMatrixAt(i, o.matrix); } paper.visible = papers > .01;
     bits.instanceMatrix.needsUpdate = paper.instanceMatrix.needsUpdate = true; lid.position.set(-open * 1.5, 2.2 + open * .9, 0); lid.rotation.z = open * .5; plug.position.set(JX + 1.86 + Math.sin((1 - net) * Math.PI) * .35, .2 + Math.sin((1 - net) * Math.PI) * .5, JZ - .7 - (1 - net) * 1.5); plug.rotation.y = (1 - net) * .5; lamp.material.emissiveIntensity = net > .9 ? 1 : .06;
-    const key = `${k}${open}${net}`, moved = key !== was; was = key; return lcdSet(A, B) || moved || busy;
+    const key = `${at}${open}${net}`, moved = key !== was; was = key; return lcdSet(A, B) || moved || busy || turned;
   } };
 }
 
